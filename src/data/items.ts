@@ -18,6 +18,11 @@ export const projects: Project[] = [
 
 export const tools: Tool[] = [
   { slug: "sample-tool", title: "Text counter", description: "Count words, characters and reading time." },
+  {
+    slug: "pdf-tools",
+    title: "PDF Tools",
+    description: "Merge, split, compress, rotate PDFs, and convert images to PDF locally in your browser.",
+  },
 ];
 
 export const links: Link[] = [
