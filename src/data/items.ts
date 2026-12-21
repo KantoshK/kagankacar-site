@@ -21,7 +21,7 @@ export const tools: Tool[] = [
   {
     slug: "pdf-tools",
     title: "PDF Tools",
-    description: "Merge, split, compress, rotate PDFs, and convert images to PDF locally in your browser.",
+    description: "Merge, split, compress, rotate PDFs, and convert images to PDF locally in your browser. Nice",
   },
 ];
 
