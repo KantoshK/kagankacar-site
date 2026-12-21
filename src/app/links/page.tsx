@@ -6,7 +6,7 @@ const icons: Record<Link["icon"], string> = {
   instagram: "M4 8h3l2-3h6l2 3h3v11H4zM12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
   linkedin: "M3 8h18v12H3zM9 8V4h6v4M3 13h18",
   github: "M8 7l-5 5 5 5M16 7l5 5-5 5",
-  // email: "M3 5h18v14H3zM3 6l9 7 9-7",
+  email: "M3 5h18v14H3zM3 6l9 7 9-7",
 };
 
 export default function Links() {

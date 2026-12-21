@@ -24,5 +24,5 @@ export const links: Link[] = [
   { label: "Instagram", handle: "@kagankacar73", href: "https://instagram.com/kagankcr73", icon: "instagram" },
   { label: "LinkedIn", handle: "in/kagankacar", href: "https://linkedin.com/in/kagankacar", icon: "linkedin" },
   { label: "GitHub", handle: "KantoshK", href: "https://github.com/KantoshK", icon: "github" },
-  // { label: "Email", handle: "you@example.com", href: "mailto:you@example.com", icon: "email" },
+  { label: "Email", handle: "you@example.com", href: "mailto:you@example.com", icon: "email" },
 ];
