@@ -31,7 +31,11 @@
         "tr": "Bu site: çok dilli destek, aydınlık ve karanlık tema ve etkileşimli araçlar.",
         "de": "Diese Seite: Mehrsprachigkeit, helles und dunkles Design sowie interaktive Tools."
       },
-      "tags": ["Next.js", "TypeScript", "Tailwind"],
+      "tags": [
+        "Next.js",
+        "TypeScript",
+        "Tailwind"
+      ],
       "repo": "https://github.com/KantoshK/kagankacar-site"
     },
     {
@@ -46,7 +50,9 @@
         "tr": "Ne yaptığını ve kimin için olduğunu anlatın.",
         "de": "Beschreibe, was es tut und für wen es gedacht ist."
       },
-      "tags": ["React"],
+      "tags": [
+        "React"
+      ],
       "demo": "https://example.com",
       "repo": "https://github.com/your-username/sample"
     }
@@ -99,12 +105,6 @@
       "handle": "KantoshK",
       "href": "https://github.com/KantoshK",
       "icon": "github"
-    },
-    {
-      "label": "Email",
-      "handle": "you@example.com",
-      "href": "mailto:you@example.com",
-      "icon": "email"
     }
   ]
 }
