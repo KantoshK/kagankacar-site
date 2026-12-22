@@ -20,6 +20,20 @@
   },
   "projects": [
     {
+      "id": "project-1797952836548",
+      "title": {
+        "en": "New project",
+        "tr": "Yeni proje",
+        "de": "Neues Projekt"
+      },
+      "description": {
+        "en": "Good enough",
+        "tr": "Denemeeeee",
+        "de": "Versuchh"
+      },
+      "tags": []
+    },
+    {
       "id": "personal-website",
       "title": {
         "en": "Personal website",
