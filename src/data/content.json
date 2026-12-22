@@ -82,6 +82,20 @@
         "de": "PDFs zusammenfügen, teilen, komprimieren, drehen und Bilder lokal im Browser in PDF umwandeln."
       },
       "kind": "builtin"
+    },
+    {
+      "slug": "kitchen-tracker",
+      "title": {
+        "en": "Kitchen Tracker",
+        "tr": "Mutfak Takip",
+        "de": "Küchen-Tracker"
+      },
+      "description": {
+        "en": "Track pantry inventory, expiry dates, opened items, and shopping lists locally in your browser.",
+        "tr": "Dolap ve kiler envanteri, son kullanma tarihi, açılan ürün ve alışveriş listesi takibi — tamamen tarayıcınızda.",
+        "de": "Behalte Vorräte, Haltbarkeitsdaten, geöffnete Produkte und Einkaufslisten lokal im Browser im Blick."
+      },
+      "kind": "builtin"
     }
   ],
   "links": [
