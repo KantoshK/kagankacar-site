@@ -36,25 +36,8 @@
         "TypeScript",
         "Tailwind"
       ],
+      "demo": "https://kagankacar.vercel.app",
       "repo": "https://github.com/KantoshK/kagankacar-site"
-    },
-    {
-      "id": "sample-project",
-      "title": {
-        "en": "Sample project",
-        "tr": "Örnek proje",
-        "de": "Beispielprojekt"
-      },
-      "description": {
-        "en": "Say what it does and who it is for.",
-        "tr": "Ne yaptığını ve kimin için olduğunu anlatın.",
-        "de": "Beschreibe, was es tut und für wen es gedacht ist."
-      },
-      "tags": [
-        "React"
-      ],
-      "demo": "https://example.com",
-      "repo": "https://github.com/your-username/sample"
     }
   ],
   "tools": [
