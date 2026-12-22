@@ -23,6 +23,8 @@ import { ImageToPdfItem, ImageToPdfSettings, ImageToPdfResult, PDFFileItem } fro
 import { convertImagesToPDF } from '../utils/imageToPdfHelper';
 import { formatFileSize } from '../utils/fileHelpers';
 import { addHistoryItem } from '../utils/historyDb';
+import { useLanguage } from '@/components/LanguageProvider';
+import { type Locale } from '@/lib/i18n';
 
 interface ImageToPdfViewProps {
   onNotify: (type: 'success' | 'error' | 'info', message: string) => void;
@@ -32,6 +34,268 @@ interface ImageToPdfViewProps {
   initialFiles?: File[];
 }
 
+const IMAGE_TO_PDF_COPY: Record<
+  Locale,
+  {
+    defaultOutputName: string;
+    fallbackOutputFileName: string;
+    outputPlaceholder: string;
+    invalidImagesError: string;
+    imagesAddedNotify: (count: number) => string;
+    sortedByNameNotify: string;
+    orderReversedNotify: string;
+    listClearedNotify: string;
+    noImagesError: string;
+    historyTitle: (fileName: string) => string;
+    convertSuccessNotify: (count: number) => string;
+    convertError: (msg: string) => string;
+    unknownError: string;
+    helperErrors: Record<string, string>;
+    headerTitle: string;
+    headerDescription: string;
+    clearButton: string;
+    addImagesButton: string;
+    pdfCreatedBadge: string;
+    resultStats: (imageCount: number, pageCount: number) => string;
+    previewButton: string;
+    saveToDriveButton: string;
+    downloadButton: (size: string) => string;
+    editAgainTitle: string;
+    dropzoneTitle: string;
+    dropzoneSubtitle: string;
+    multiImageBadge: string;
+    selectFromDriveButton: string;
+    imagesLoadedCount: (count: number) => string;
+    reorderHint: string;
+    sortByNameTitle: string;
+    reverseOrderTitle: string;
+    reverseButton: string;
+    addMoreTitle: string;
+    addButton: string;
+    moveUpTitle: string;
+    moveDownTitle: string;
+    removeImageTitle: string;
+    settingsHeader: string;
+    pageSizeLabel: string;
+    pageSizeFitHint: string;
+    pageSizeFitButton: string;
+    orientationLabel: string;
+    orientationAuto: string;
+    orientationPortrait: string;
+    orientationLandscape: string;
+    marginLabel: string;
+    marginNone: string;
+    marginSmall: string;
+    marginNormal: string;
+    imageQualityLabel: string;
+    qualityMax: string;
+    qualityBalanced: string;
+    qualityCompact: string;
+    outputFileNameLabel: string;
+    creatingPdfLabel: string;
+    convertButton: (count: number) => string;
+  }
+> = {
+  en: {
+    defaultOutputName: 'merged_images',
+    fallbackOutputFileName: 'images.pdf',
+    outputPlaceholder: 'images',
+    invalidImagesError: 'Please select valid image files (JPG, PNG, WEBP, etc.).',
+    imagesAddedNotify: (count) =>
+      `${count} ${count === 1 ? 'image' : 'images'} added to the list.`,
+    sortedByNameNotify: 'Images sorted by file name.',
+    orderReversedNotify: 'Image order reversed.',
+    listClearedNotify: 'Image list cleared.',
+    noImagesError: 'Please upload at least one image.',
+    historyTitle: (fileName) => `Image to PDF (${fileName})`,
+    convertSuccessNotify: (count) =>
+      `${count} ${count === 1 ? 'image' : 'images'} successfully converted to PDF!`,
+    convertError: (msg) => `Conversion error: ${msg}`,
+    unknownError: 'An unknown error occurred.',
+    helperErrors: {
+      'Görsel dosyası yüklenemedi.': 'Failed to load image file.',
+      'Canvas context başlatılamadı.': 'Failed to initialize canvas context.',
+      'Görsel dönüştürme başarısız oldu.': 'Image conversion failed.',
+      'Dönüştürülecek fotoğraf bulunamadı.': 'No images found to convert.',
+    },
+    headerTitle: 'Image to PDF Converter',
+    headerDescription:
+      'Convert JPG, PNG, WEBP, GIF, and all other image formats into a single high-quality PDF document.',
+    clearButton: 'Clear',
+    addImagesButton: 'Add Images',
+    pdfCreatedBadge: 'PDF Created',
+    resultStats: (imageCount, pageCount) =>
+      `${imageCount} ${imageCount === 1 ? 'Image' : 'Images'} / ${pageCount} ${pageCount === 1 ? 'Page' : 'Pages'}`,
+    previewButton: 'Preview',
+    saveToDriveButton: 'Save to Drive',
+    downloadButton: (size) => `Download (${size})`,
+    editAgainTitle: 'Edit Again',
+    dropzoneTitle: 'Drag and drop images here',
+    dropzoneSubtitle: 'or click to select images from your device',
+    multiImageBadge: 'Multi-Image Support',
+    selectFromDriveButton: 'Select from Google Drive',
+    imagesLoadedCount: (count) => `${count} ${count === 1 ? 'Image' : 'Images'} Loaded`,
+    reorderHint: '(Use the arrows to adjust the PDF page order)',
+    sortByNameTitle: 'Sort by Name (A-Z)',
+    reverseOrderTitle: 'Reverse Order',
+    reverseButton: 'Reverse',
+    addMoreTitle: 'Add More Images',
+    addButton: 'Add',
+    moveUpTitle: 'Move Up / Forward',
+    moveDownTitle: 'Move Down / Backward',
+    removeImageTitle: 'Remove Image',
+    settingsHeader: 'Page & PDF Settings',
+    pageSizeLabel: 'Page Size',
+    pageSizeFitHint: 'Image Size (Fit)',
+    pageSizeFitButton: 'Original (Fit)',
+    orientationLabel: 'Page Orientation',
+    orientationAuto: 'Auto',
+    orientationPortrait: 'Portrait',
+    orientationLandscape: 'Landscape',
+    marginLabel: 'Page Margin',
+    marginNone: 'None (0)',
+    marginSmall: 'Small',
+    marginNormal: 'Normal',
+    imageQualityLabel: 'Image Quality',
+    qualityMax: 'Maximum',
+    qualityBalanced: 'Balanced',
+    qualityCompact: 'Compact',
+    outputFileNameLabel: 'Output PDF File Name',
+    creatingPdfLabel: 'Creating PDF...',
+    convertButton: (count) => `Convert ${count} ${count === 1 ? 'Image' : 'Images'} to PDF`,
+  },
+  tr: {
+    defaultOutputName: 'fotograflar_birlestirildi',
+    fallbackOutputFileName: 'fotograflar.pdf',
+    outputPlaceholder: 'fotograflar',
+    invalidImagesError: 'Lütfen geçerli görsel dosyaları seçin (JPG, PNG, WEBP, vb.).',
+    imagesAddedNotify: (count) => `${count} görsel listeye eklendi.`,
+    sortedByNameNotify: 'Görseller dosya adına göre sıralandı.',
+    orderReversedNotify: 'Görsel sırası tersine çevrildi.',
+    listClearedNotify: 'Görsel listesi temizlendi.',
+    noImagesError: 'Lütfen en az bir görsel yükleyin.',
+    historyTitle: (fileName) => `Fotoğraftan PDF (${fileName})`,
+    convertSuccessNotify: (count) => `${count} adet fotoğraf başarıyla PDF'e dönüştürüldü!`,
+    convertError: (msg) => `Dönüştürme hatası: ${msg}`,
+    unknownError: 'Bilinmeyen bir hata oluştu.',
+    helperErrors: {},
+    headerTitle: "Fotoğrafı PDF'e Çevirme",
+    headerDescription:
+      'JPG, PNG, WEBP, GIF ve diğer tüm görsel formatlarını tek ve yüksek kaliteli bir PDF belgesine dönüştürün.',
+    clearButton: 'Temizle',
+    addImagesButton: 'Fotoğraf Ekle',
+    pdfCreatedBadge: 'PDF Oluşturuldu',
+    resultStats: (imageCount, pageCount) => `${imageCount} Görsel / ${pageCount} Sayfa`,
+    previewButton: 'Önizle',
+    saveToDriveButton: "Drive'a Kaydet",
+    downloadButton: (size) => `İndir (${size})`,
+    editAgainTitle: 'Yeni Düzenleme Yap',
+    dropzoneTitle: 'Fotoğrafları buraya sürükleyip bırakın',
+    dropzoneSubtitle: 'veya cihazınızdan resim seçmek için tıklayın',
+    multiImageBadge: 'Çoklu Görsel Desteği',
+    selectFromDriveButton: "Google Drive'dan Seç",
+    imagesLoadedCount: (count) => `${count} Fotoğraf Yüklendi`,
+    reorderHint: '(PDF sayfa sırasını oklarla düzenleyebilirsiniz)',
+    sortByNameTitle: 'İsme Göre Sırala (A-Z)',
+    reverseOrderTitle: 'Sırayı Ters Çevir',
+    reverseButton: 'Ters Çevir',
+    addMoreTitle: 'Daha Fazla Fotoğraf Ekle',
+    addButton: 'Ekle',
+    moveUpTitle: 'Yukarı / Öne Al',
+    moveDownTitle: 'Aşağı / Arkaya Al',
+    removeImageTitle: 'Görseli Kaldır',
+    settingsHeader: 'Sayfa & PDF Ayarları',
+    pageSizeLabel: 'Sayfa Boyutu',
+    pageSizeFitHint: 'Fotoğraf Boyutu (Fit)',
+    pageSizeFitButton: 'Orijinal (Fit)',
+    orientationLabel: 'Sayfa Yönlendirmesi',
+    orientationAuto: 'Otomatik',
+    orientationPortrait: 'Dikey',
+    orientationLandscape: 'Yatay',
+    marginLabel: 'Kenar Boşluğu (Margin)',
+    marginNone: 'Yok (0)',
+    marginSmall: 'Küçük',
+    marginNormal: 'Normal',
+    imageQualityLabel: 'Görsel Kalitesi',
+    qualityMax: 'Maksimum',
+    qualityBalanced: 'Dengeli',
+    qualityCompact: 'Kompakt',
+    outputFileNameLabel: 'Çıktı PDF Dosya Adı',
+    creatingPdfLabel: 'PDF Oluşturuluyor...',
+    convertButton: (count) => `${count} Fotoğrafı PDF'e Çevir`,
+  },
+  de: {
+    defaultOutputName: 'zusammengefuegte_bilder',
+    fallbackOutputFileName: 'bilder.pdf',
+    outputPlaceholder: 'bilder',
+    invalidImagesError: 'Bitte wähle gültige Bilddateien aus (JPG, PNG, WEBP usw.).',
+    imagesAddedNotify: (count) =>
+      `${count} ${count === 1 ? 'Bild' : 'Bilder'} zur Liste hinzugefügt.`,
+    sortedByNameNotify: 'Bilder nach Dateinamen sortiert.',
+    orderReversedNotify: 'Bildreihenfolge umgekehrt.',
+    listClearedNotify: 'Bilderliste geleert.',
+    noImagesError: 'Bitte lade mindestens ein Bild hoch.',
+    historyTitle: (fileName) => `Bilder zu PDF (${fileName})`,
+    convertSuccessNotify: (count) =>
+      `${count} ${count === 1 ? 'Bild' : 'Bilder'} erfolgreich in PDF umgewandelt!`,
+    convertError: (msg) => `Konvertierungsfehler: ${msg}`,
+    unknownError: 'Ein unbekannter Fehler ist aufgetreten.',
+    helperErrors: {
+      'Görsel dosyası yüklenemedi.': 'Bilddatei konnte nicht geladen werden.',
+      'Canvas context başlatılamadı.': 'Canvas-Kontext konnte nicht initialisiert werden.',
+      'Görsel dönüştürme başarısız oldu.': 'Bildkonvertierung fehlgeschlagen.',
+      'Dönüştürülecek fotoğraf bulunamadı.': 'Keine Bilder zum Konvertieren gefunden.',
+    },
+    headerTitle: 'Bilder in PDF umwandeln',
+    headerDescription:
+      'Wandle JPG, PNG, WEBP, GIF und alle anderen Bildformate in ein einziges hochwertiges PDF-Dokument um.',
+    clearButton: 'Leeren',
+    addImagesButton: 'Bilder hinzufügen',
+    pdfCreatedBadge: 'PDF erstellt',
+    resultStats: (imageCount, pageCount) =>
+      `${imageCount} ${imageCount === 1 ? 'Bild' : 'Bilder'} / ${pageCount} ${pageCount === 1 ? 'Seite' : 'Seiten'}`,
+    previewButton: 'Vorschau',
+    saveToDriveButton: 'In Drive speichern',
+    downloadButton: (size) => `Herunterladen (${size})`,
+    editAgainTitle: 'Neu bearbeiten',
+    dropzoneTitle: 'Bilder hierher ziehen und ablegen',
+    dropzoneSubtitle: 'oder klicken, um Bilder von deinem Gerät auszuwählen',
+    multiImageBadge: 'Mehrfachbild-Unterstützung',
+    selectFromDriveButton: 'Aus Google Drive wählen',
+    imagesLoadedCount: (count) => `${count} ${count === 1 ? 'Bild' : 'Bilder'} geladen`,
+    reorderHint: '(Seitenreihenfolge mit den Pfeilen anpassen)',
+    sortByNameTitle: 'Nach Name sortieren (A-Z)',
+    reverseOrderTitle: 'Reihenfolge umkehren',
+    reverseButton: 'Umkehren',
+    addMoreTitle: 'Weitere Bilder hinzufügen',
+    addButton: 'Hinzufügen',
+    moveUpTitle: 'Nach oben / vorne',
+    moveDownTitle: 'Nach unten / hinten',
+    removeImageTitle: 'Bild entfernen',
+    settingsHeader: 'Seiten- & PDF-Einstellungen',
+    pageSizeLabel: 'Seitengröße',
+    pageSizeFitHint: 'Bildgröße (Anpassen)',
+    pageSizeFitButton: 'Original (Fit)',
+    orientationLabel: 'Seitenausrichtung',
+    orientationAuto: 'Automatisch',
+    orientationPortrait: 'Hochformat',
+    orientationLandscape: 'Querformat',
+    marginLabel: 'Seitenrand',
+    marginNone: 'Keiner (0)',
+    marginSmall: 'Klein',
+    marginNormal: 'Normal',
+    imageQualityLabel: 'Bildqualität',
+    qualityMax: 'Maximal',
+    qualityBalanced: 'Ausgewogen',
+    qualityCompact: 'Kompakt',
+    outputFileNameLabel: 'PDF-Ausgabedateiname',
+    creatingPdfLabel: 'PDF wird erstellt...',
+    convertButton: (count) => `${count} ${count === 1 ? 'Bild' : 'Bilder'} in PDF umwandeln`,
+  },
+};
+
+const DEFAULT_OUTPUT_NAMES = Object.values(IMAGE_TO_PDF_COPY).map((c) => c.defaultOutputName);
+
 export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
   onNotify,
   onPreviewPDF,
@@ -39,11 +303,16 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
   onSaveToDrive,
   initialFiles,
 }) => {
+  const { locale } = useLanguage();
+  const copy = IMAGE_TO_PDF_COPY[locale];
+  const sortLocale = locale === 'tr' ? 'tr-TR' : locale === 'de' ? 'de-DE' : 'en-US';
+  const formatPercent = (value: number) => (locale === 'tr' ? `%${value}` : `${value}%`);
+
   const [items, setItems] = useState<ImageToPdfItem[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isConverting, setIsConverting] = useState(false);
   const [result, setResult] = useState<ImageToPdfResult | null>(null);
-  const [outputFileName, setOutputFileName] = useState('fotograflar_birlestirildi');
+  const [outputFileName, setOutputFileName] = useState(copy.defaultOutputName);
 
   const [settings, setSettings] = useState<ImageToPdfSettings>({
     pageSize: 'a4',
@@ -55,6 +324,12 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    setOutputFileName((prev) =>
+      DEFAULT_OUTPUT_NAMES.includes(prev) ? copy.defaultOutputName : prev
+    );
+  }, [copy.defaultOutputName]);
+
   const processIncomingFiles = useCallback((files: FileList | File[]) => {
     const fileArray = Array.from(files);
     // Filter files: accept all image types or files with image extensions
@@ -65,7 +340,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
     });
 
     if (imageFiles.length === 0) {
-      onNotify('error', 'Lütfen geçerli görsel dosyaları seçin (JPG, PNG, WEBP, vb.).');
+      onNotify('error', copy.invalidImagesError);
       return;
     }
 
@@ -80,8 +355,8 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
 
     setItems((prev) => [...prev, ...newItems]);
     setResult(null);
-    onNotify('success', `${newItems.length} görsel listeye eklendi.`);
-  }, [onNotify]);
+    onNotify('success', copy.imagesAddedNotify(newItems.length));
+  }, [onNotify, copy]);
 
   useEffect(() => {
     if (initialFiles && initialFiles.length > 0) {
@@ -164,13 +439,13 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
   };
 
   const handleSortByName = () => {
-    setItems((prev) => [...prev].sort((a, b) => a.name.localeCompare(b.name, 'tr-TR', { numeric: true })));
-    onNotify('info', 'Görseller dosya adına göre sıralandı.');
+    setItems((prev) => [...prev].sort((a, b) => a.name.localeCompare(b.name, sortLocale, { numeric: true })));
+    onNotify('info', copy.sortedByNameNotify);
   };
 
   const handleReverse = () => {
     setItems((prev) => [...prev].reverse());
-    onNotify('info', 'Görsel sırası tersine çevrildi.');
+    onNotify('info', copy.orderReversedNotify);
   };
 
   const handleClearAll = () => {
@@ -179,12 +454,12 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
     });
     setItems([]);
     setResult(null);
-    onNotify('info', 'Görsel listesi temizlendi.');
+    onNotify('info', copy.listClearedNotify);
   };
 
   const handleConvert = async () => {
     if (items.length === 0) {
-      onNotify('error', 'Lütfen en az bir görsel yükleyin.');
+      onNotify('error', copy.noImagesError);
       return;
     }
 
@@ -193,7 +468,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
       const res = await convertImagesToPDF(
         items,
         settings,
-        outputFileName.trim() || 'fotograflar.pdf'
+        outputFileName.trim() || copy.fallbackOutputFileName
       );
       setResult(res);
 
@@ -201,7 +476,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
       try {
         await addHistoryItem({
           category: 'image_to_pdf',
-          title: `Fotoğraftan PDF (${res.fileName})`,
+          title: copy.historyTitle(res.fileName),
           fileName: res.fileName,
           fileBlob: res.blob,
           fileSize: res.totalSize,
@@ -217,13 +492,16 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
           })),
         });
       } catch (histErr) {
-        console.error('Geçmişe kaydedilemedi:', histErr);
+        console.error('Failed to save to history:', histErr);
       }
 
-      onNotify('success', `${items.length} adet fotoğraf başarıyla PDF'e dönüştürüldü!`);
+      onNotify('success', copy.convertSuccessNotify(items.length));
     } catch (err: any) {
       console.error(err);
-      onNotify('error', `Dönüştürme hatası: ${err.message || 'Bilinmeyen bir hata oluştu.'}`);
+      const rawMessage = typeof err?.message === 'string' ? err.message : '';
+      const localizedMessage =
+        (rawMessage && copy.helperErrors[rawMessage]) || rawMessage || copy.unknownError;
+      onNotify('error', copy.convertError(localizedMessage));
     } finally {
       setIsConverting(false);
     }
@@ -265,10 +543,10 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
         <div>
           <h2 className="text-lg sm:text-xl font-bold text-neutral-100 flex items-center gap-2">
             <ImageIcon className="w-5 h-5 text-indigo-400" />
-            <span>Fotoğrafı PDF'e Çevirme</span>
+            <span>{copy.headerTitle}</span>
           </h2>
           <p className="text-xs text-neutral-400 mt-0.5">
-            JPG, PNG, WEBP, GIF ve diğer tüm görsel formatlarını tek ve yüksek kaliteli bir PDF belgesine dönüştürün.
+            {copy.headerDescription}
           </p>
         </div>
 
@@ -280,7 +558,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
               className="px-3 py-1.5 rounded-xl text-xs font-medium bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 hover:text-rose-400 text-neutral-400 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Temizle</span>
+              <span>{copy.clearButton}</span>
             </button>
             <button
               type="button"
@@ -288,7 +566,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
               className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-950/70 border border-indigo-700/80 hover:bg-indigo-900 text-indigo-300 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <UploadCloud className="w-3.5 h-3.5" />
-              <span>Fotoğraf Ekle</span>
+              <span>{copy.addImagesButton}</span>
             </button>
           </div>
         )}
@@ -317,13 +595,13 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
               </div>
               <div>
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400 font-mono">
-                  PDF Oluşturuldu
+                  {copy.pdfCreatedBadge}
                 </span>
                 <h3 className="text-base font-semibold text-neutral-100 mt-0.5 truncate max-w-sm sm:max-w-md">
                   {result.fileName}
                 </h3>
                 <div className="flex items-center gap-2.5 text-xs text-neutral-400 mt-1">
-                  <span>{result.imageCount} Görsel / {result.totalPageCount} Sayfa</span>
+                  <span>{copy.resultStats(result.imageCount, result.totalPageCount)}</span>
                   <span>•</span>
                   <span className="font-mono text-neutral-300">{result.formattedSize}</span>
                 </div>
@@ -338,7 +616,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                   className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-neutral-800 border border-neutral-700 hover:bg-neutral-700 text-neutral-200 transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <Eye className="w-4 h-4 text-indigo-400" />
-                  <span>Önizle</span>
+                  <span>{copy.previewButton}</span>
                 </button>
               )}
 
@@ -349,7 +627,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                   className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-950/70 border border-indigo-700 hover:bg-indigo-900/80 text-indigo-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
                 >
                   <HardDrive className="w-4 h-4 text-indigo-400" />
-                  <span>Drive'a Kaydet</span>
+                  <span>{copy.saveToDriveButton}</span>
                 </button>
               )}
 
@@ -359,14 +637,14 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                 className="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors flex items-center gap-1.5 shadow-md cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                <span>İndir ({result.formattedSize})</span>
+                <span>{copy.downloadButton(result.formattedSize)}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setResult(null)}
                 className="p-2 rounded-xl text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800 transition-colors"
-                title="Yeni Düzenleme Yap"
+                title={copy.editAgainTitle}
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
@@ -397,10 +675,10 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
           </div>
 
           <h3 className="text-base sm:text-lg font-semibold text-neutral-100 mb-1.5">
-            Fotoğrafları buraya sürükleyip bırakın
+            {copy.dropzoneTitle}
           </h3>
           <p className="text-xs sm:text-sm text-neutral-400 max-w-md mb-6">
-            veya cihazınızdan resim seçmek için tıklayın
+            {copy.dropzoneSubtitle}
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
@@ -410,7 +688,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
             </span>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-800/80 border border-neutral-700 text-neutral-300 font-medium">
               <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-              Çoklu Görsel Desteği
+              {copy.multiImageBadge}
             </span>
 
             {onOpenGoogleDrive && (
@@ -423,7 +701,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                 className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-indigo-950/70 hover:bg-indigo-900 border border-indigo-700/80 text-indigo-200 font-medium transition-all shadow-sm cursor-pointer"
               >
                 <HardDrive className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Google Drive'dan Seç</span>
+                <span>{copy.selectFromDriveButton}</span>
               </button>
             )}
           </div>
@@ -439,10 +717,10 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-neutral-900/60 border border-neutral-800 rounded-2xl">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-neutral-200">
-                  {items.length} Fotoğraf Yüklendi
+                  {copy.imagesLoadedCount(items.length)}
                 </span>
                 <span className="text-[11px] text-neutral-500">
-                  (PDF sayfa sırasını oklarla düzenleyebilirsiniz)
+                  {copy.reorderHint}
                 </span>
               </div>
 
@@ -450,7 +728,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                 <button
                   type="button"
                   onClick={handleSortByName}
-                  title="İsme Göre Sırala (A-Z)"
+                  title={copy.sortByNameTitle}
                   className="px-2.5 py-1.5 rounded-xl text-xs bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-300 transition-colors flex items-center gap-1 cursor-pointer"
                 >
                   <ArrowDownAZ className="w-3.5 h-3.5" />
@@ -459,20 +737,20 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                 <button
                   type="button"
                   onClick={handleReverse}
-                  title="Sırayı Ters Çevir"
+                  title={copy.reverseOrderTitle}
                   className="px-2.5 py-1.5 rounded-xl text-xs bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-neutral-300 transition-colors flex items-center gap-1 cursor-pointer"
                 >
                   <ArrowUpDown className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Ters Çevir</span>
+                  <span className="hidden sm:inline">{copy.reverseButton}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  title="Daha Fazla Fotoğraf Ekle"
+                  title={copy.addMoreTitle}
                   className="px-2.5 py-1.5 rounded-xl text-xs bg-indigo-950/60 hover:bg-indigo-900 border border-indigo-700/80 text-indigo-300 transition-colors flex items-center gap-1 cursor-pointer"
                 >
                   <UploadCloud className="w-3.5 h-3.5" />
-                  <span>Ekle</span>
+                  <span>{copy.addButton}</span>
                 </button>
               </div>
             </div>
@@ -498,7 +776,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                       disabled={index === 0}
                       onClick={() => handleMoveUp(index)}
                       className="p-1 rounded-lg bg-neutral-950/80 hover:bg-neutral-800 border border-neutral-700 text-neutral-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                      title="Yukarı / Öne Al"
+                      title={copy.moveUpTitle}
                     >
                       <ArrowUp className="w-3 h-3" />
                     </button>
@@ -507,7 +785,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                       disabled={index === items.length - 1}
                       onClick={() => handleMoveDown(index)}
                       className="p-1 rounded-lg bg-neutral-950/80 hover:bg-neutral-800 border border-neutral-700 text-neutral-300 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                      title="Aşağı / Arkaya Al"
+                      title={copy.moveDownTitle}
                     >
                       <ArrowDown className="w-3 h-3" />
                     </button>
@@ -515,7 +793,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                       type="button"
                       onClick={() => handleRemoveItem(item.id)}
                       className="p-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-800 text-rose-300 transition-colors"
-                      title="Görseli Kaldır"
+                      title={copy.removeImageTitle}
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>
@@ -550,20 +828,20 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
               <div className="flex items-center gap-2 pb-3 border-b border-neutral-800">
                 <Settings2 className="w-4 h-4 text-indigo-400" />
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-200 font-mono">
-                  Sayfa &amp; PDF Ayarları
+                  {copy.settingsHeader}
                 </h3>
               </div>
 
               {/* Page Size */}
               <div className="space-y-2">
                 <label className="block text-xs font-medium text-neutral-300 flex items-center justify-between">
-                  <span>Sayfa Boyutu</span>
+                  <span>{copy.pageSizeLabel}</span>
                   <span className="text-[10px] text-neutral-500 font-mono">
                     {settings.pageSize === 'a4'
                       ? 'A4 (210 x 297 mm)'
                       : settings.pageSize === 'letter'
                       ? 'US Letter'
-                      : 'Fotoğraf Boyutu (Fit)'}
+                      : copy.pageSizeFitHint}
                   </span>
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -587,7 +865,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                         : 'bg-neutral-800/60 border-neutral-700/80 hover:bg-neutral-800 text-neutral-300'
                     }`}
                   >
-                    Orijinal (Fit)
+                    {copy.pageSizeFitButton}
                   </button>
                   <button
                     type="button"
@@ -607,7 +885,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
               {settings.pageSize !== 'fit' && (
                 <div className="space-y-2">
                   <label className="block text-xs font-medium text-neutral-300">
-                    Sayfa Yönlendirmesi
+                    {copy.orientationLabel}
                   </label>
                   <div className="grid grid-cols-3 gap-1.5">
                     <button
@@ -619,7 +897,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                           : 'bg-neutral-800/60 border-neutral-700/80 hover:bg-neutral-800 text-neutral-300'
                       }`}
                     >
-                      Otomatik
+                      {copy.orientationAuto}
                     </button>
                     <button
                       type="button"
@@ -630,7 +908,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                           : 'bg-neutral-800/60 border-neutral-700/80 hover:bg-neutral-800 text-neutral-300'
                       }`}
                     >
-                      Dikey
+                      {copy.orientationPortrait}
                     </button>
                     <button
                       type="button"
@@ -641,7 +919,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                           : 'bg-neutral-800/60 border-neutral-700/80 hover:bg-neutral-800 text-neutral-300'
                       }`}
                     >
-                      Yatay
+                      {copy.orientationLandscape}
                     </button>
                   </div>
                 </div>
@@ -650,7 +928,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
               {/* Margin */}
               <div className="space-y-2">
                 <label className="block text-xs font-medium text-neutral-300">
-                  Kenar Boşluğu (Margin)
+                  {copy.marginLabel}
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
                   <button
@@ -662,7 +940,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                         : 'bg-neutral-800/60 border-neutral-700/80 hover:bg-neutral-800 text-neutral-300'
                     }`}
                   >
-                    Yok (0)
+                    {copy.marginNone}
                   </button>
                   <button
                     type="button"
@@ -673,7 +951,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                         : 'bg-neutral-800/60 border-neutral-700/80 hover:bg-neutral-800 text-neutral-300'
                     }`}
                   >
-                    Küçük
+                    {copy.marginSmall}
                   </button>
                   <button
                     type="button"
@@ -684,7 +962,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                         : 'bg-neutral-800/60 border-neutral-700/80 hover:bg-neutral-800 text-neutral-300'
                     }`}
                   >
-                    Normal
+                    {copy.marginNormal}
                   </button>
                 </div>
               </div>
@@ -692,9 +970,9 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
               {/* Quality */}
               <div className="space-y-2">
                 <label className="block text-xs font-medium text-neutral-300 flex items-center justify-between">
-                  <span>Görsel Kalitesi</span>
+                  <span>{copy.imageQualityLabel}</span>
                   <span className="text-[10px] text-neutral-500 font-mono">
-                    %{Math.round((settings.imageQuality || 0.92) * 100)}
+                    {formatPercent(Math.round((settings.imageQuality || 0.92) * 100))}
                   </span>
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -707,7 +985,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                         : 'bg-neutral-800/60 border-neutral-700/80 hover:bg-neutral-800 text-neutral-300'
                     }`}
                   >
-                    Maksimum
+                    {copy.qualityMax}
                   </button>
                   <button
                     type="button"
@@ -718,7 +996,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                         : 'bg-neutral-800/60 border-neutral-700/80 hover:bg-neutral-800 text-neutral-300'
                     }`}
                   >
-                    Dengeli
+                    {copy.qualityBalanced}
                   </button>
                   <button
                     type="button"
@@ -729,7 +1007,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                         : 'bg-neutral-800/60 border-neutral-700/80 hover:bg-neutral-800 text-neutral-300'
                     }`}
                   >
-                    Kompakt
+                    {copy.qualityCompact}
                   </button>
                 </div>
               </div>
@@ -737,14 +1015,14 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
               {/* Output File Name */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-medium text-neutral-300">
-                  Çıktı PDF Dosya Adı
+                  {copy.outputFileNameLabel}
                 </label>
                 <div className="flex items-center">
                   <input
                     type="text"
                     value={outputFileName}
                     onChange={(e) => setOutputFileName(e.target.value)}
-                    placeholder="fotograflar"
+                    placeholder={copy.outputPlaceholder}
                     className="w-full bg-neutral-950 border border-neutral-800 rounded-l-xl px-3 py-2 text-xs text-neutral-200 focus:border-indigo-500 outline-none transition-colors"
                   />
                   <span className="px-3 py-2 bg-neutral-800 border border-l-0 border-neutral-800 rounded-r-xl text-xs text-neutral-400 font-mono">
@@ -764,12 +1042,12 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
                 {isConverting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>PDF Oluşturuluyor...</span>
+                    <span>{copy.creatingPdfLabel}</span>
                   </>
                 ) : (
                   <>
                     <FileText className="w-4 h-4" />
-                    <span>{items.length} Fotoğrafı PDF'e Çevir</span>
+                    <span>{copy.convertButton(items.length)}</span>
                   </>
                 )}
               </button>

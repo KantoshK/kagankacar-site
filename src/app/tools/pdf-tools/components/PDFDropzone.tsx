@@ -1,5 +1,9 @@
+"use client";
+
 import React, { useState, useRef, useCallback } from 'react';
 import { UploadCloud, FileText, AlertCircle, Sparkles, CheckCircle2, HardDrive } from 'lucide-react';
+import { useLanguage } from '@/components/LanguageProvider';
+import type { Locale } from '@/lib/i18n';
 import { ValidationConfig } from '../types';
 
 interface PDFDropzoneProps {
@@ -9,12 +13,79 @@ interface PDFDropzoneProps {
   onOpenGoogleDrive?: () => void;
 }
 
+const COPY: Record<
+  Locale,
+  {
+    inputAriaLabel: string;
+    dragReject: string;
+    dragAccept: string;
+    promptPrefix: string;
+    promptAction: string;
+    subtitleBase: string;
+    subtitleMaxSize: (mb: number) => string;
+    subtitleUnlimited: string;
+    pdfOnlyBadge: string;
+    maxSizeBadge: (mb: number) => string;
+    unlimitedBadge: string;
+    headerVerifyBadge: string;
+    googleDriveButton: string;
+  }
+> = {
+  en: {
+    inputAriaLabel: 'Upload PDF File',
+    dragReject: 'Non-PDF files are not supported',
+    dragAccept: 'Drop your PDF files here',
+    promptPrefix: 'Drag and drop your PDF files here or ',
+    promptAction: 'browse files',
+    subtitleBase: 'Upload the PDF documents you want to merge.',
+    subtitleMaxSize: (mb) => `Maximum ${mb} MB per file.`,
+    subtitleUnlimited: 'Unlimited file size & unlimited PDFs.',
+    pdfOnlyBadge: '.pdf format only',
+    maxSizeBadge: (mb) => `Max: ${mb} MB / file`,
+    unlimitedBadge: 'Unlimited Size & Unlimited PDFs',
+    headerVerifyBadge: '%PDF- verification active',
+    googleDriveButton: 'Select from Google Drive',
+  },
+  tr: {
+    inputAriaLabel: 'PDF Dosyası Yükle',
+    dragReject: 'PDF dışındaki dosyalar desteklenmez',
+    dragAccept: 'PDF dosyalarınızı buraya bırakın',
+    promptPrefix: 'PDF dosyalarınızı buraya sürükleyin veya ',
+    promptAction: 'dosya seçin',
+    subtitleBase: 'Birleştirmek istediğiniz PDF belgelerini yükleyin.',
+    subtitleMaxSize: (mb) => `Dosya başına maksimum ${mb} MB.`,
+    subtitleUnlimited: 'Sınırsız dosya boyutu & sınırsız PDF adedi.',
+    pdfOnlyBadge: 'Yalnızca .pdf formatı',
+    maxSizeBadge: (mb) => `Maks: ${mb} MB / dosya`,
+    unlimitedBadge: 'Limitsiz Boyut & Sınırsız PDF',
+    headerVerifyBadge: '%PDF- doğrulama aktif',
+    googleDriveButton: "Google Drive'dan Seç",
+  },
+  de: {
+    inputAriaLabel: 'PDF-Datei hochladen',
+    dragReject: 'Nicht-PDF-Dateien werden nicht unterstützt',
+    dragAccept: 'PDF-Dateien hier ablegen',
+    promptPrefix: 'PDF-Dateien hierher ziehen oder ',
+    promptAction: 'Dateien auswählen',
+    subtitleBase: 'Laden Sie die PDF-Dokumente hoch, die Sie zusammenführen möchten.',
+    subtitleMaxSize: (mb) => `Maximal ${mb} MB pro Datei.`,
+    subtitleUnlimited: 'Unbegrenzte Dateigröße & unbegrenzte PDFs.',
+    pdfOnlyBadge: 'Nur .pdf-Format',
+    maxSizeBadge: (mb) => `Max.: ${mb} MB / Datei`,
+    unlimitedBadge: 'Unbegrenzte Größe & PDFs',
+    headerVerifyBadge: '%PDF--Prüfung aktiv',
+    googleDriveButton: 'Aus Google Drive wählen',
+  },
+};
+
 export const PDFDropzone: React.FC<PDFDropzoneProps> = ({
   onFilesSelected,
   config,
   disabled = false,
   onOpenGoogleDrive,
 }) => {
+  const { locale } = useLanguage();
+  const copy = COPY[locale];
   const [isDragging, setIsDragging] = useState(false);
   const [dragReject, setDragReject] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -101,7 +172,7 @@ export const PDFDropzone: React.FC<PDFDropzoneProps> = ({
         onChange={handleFileInputChange}
         className="hidden"
         disabled={disabled}
-        aria-label="PDF Dosyası Yükle"
+        aria-label={copy.inputAriaLabel}
       />
 
       <div
@@ -163,19 +234,22 @@ export const PDFDropzone: React.FC<PDFDropzoneProps> = ({
           <h3 className="text-lg md:text-xl font-semibold tracking-tight text-neutral-100">
             {isDragging ? (
               dragReject ? (
-                <span className="text-rose-400">PDF dışındaki dosyalar desteklenmez</span>
+                <span className="text-rose-400">{copy.dragReject}</span>
               ) : (
-                <span className="text-indigo-400">PDF dosyalarınızı buraya bırakın</span>
+                <span className="text-indigo-400">{copy.dragAccept}</span>
               )
             ) : (
               <span>
-                PDF dosyalarınızı buraya sürükleyin veya <span className="text-indigo-400 group-hover:underline">dosya seçin</span>
+                {copy.promptPrefix}<span className="text-indigo-400 group-hover:underline">{copy.promptAction}</span>
               </span>
             )}
           </h3>
 
           <p className="text-xs md:text-sm text-neutral-400 leading-relaxed">
-            Birleştirmek istediğiniz PDF belgelerini yükleyin. {config.maxSizeInMB > 0 ? `Dosya başına maksimum ${config.maxSizeInMB} MB.` : 'Sınırsız dosya boyutu & sınırsız PDF adedi.'}
+            {copy.subtitleBase}{' '}
+            {config.maxSizeInMB > 0
+              ? copy.subtitleMaxSize(config.maxSizeInMB)
+              : copy.subtitleUnlimited}
           </p>
         </div>
 
@@ -183,17 +257,19 @@ export const PDFDropzone: React.FC<PDFDropzoneProps> = ({
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-800/80 border border-neutral-700 text-neutral-300 font-medium">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-            Yalnızca .pdf formatı
+            {copy.pdfOnlyBadge}
           </span>
 
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-800/80 border border-neutral-700 text-neutral-300 font-medium">
             <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-            {config.maxSizeInMB > 0 ? `Maks: ${config.maxSizeInMB} MB / dosya` : 'Limitsiz Boyut & Sınırsız PDF'}
+            {config.maxSizeInMB > 0
+              ? copy.maxSizeBadge(config.maxSizeInMB)
+              : copy.unlimitedBadge}
           </span>
 
           {config.verifyPdfHeader && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-800/80 border border-neutral-700 text-neutral-400 font-mono text-[11px]">
-              %PDF- doğrulama aktif
+              {copy.headerVerifyBadge}
             </span>
           )}
 
@@ -208,7 +284,7 @@ export const PDFDropzone: React.FC<PDFDropzoneProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-indigo-950/70 hover:bg-indigo-900 border border-indigo-700/80 text-indigo-200 font-medium transition-all shadow-sm cursor-pointer"
             >
               <HardDrive className="w-3.5 h-3.5 text-indigo-400" />
-              <span>Google Drive'dan Seç</span>
+              <span>{copy.googleDriveButton}</span>
             </button>
           )}
         </div>

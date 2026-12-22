@@ -1,3 +1,5 @@
+"use client";
+
 import React from 'react';
 import {
   FileText,
@@ -5,14 +7,14 @@ import {
   CheckCircle2,
   Trash2,
   Eye,
-  RotateCw,
   Clock,
   Layers,
   FileCheck2,
   ChevronUp,
   ChevronDown,
-  GripVertical
 } from 'lucide-react';
+import { useLanguage } from '@/components/LanguageProvider';
+import type { Locale } from '@/lib/i18n';
 import { PDFFileItem } from '../types';
 
 interface PDFFileCardProps {
@@ -25,6 +27,61 @@ interface PDFFileCardProps {
   onMoveDown?: (index: number) => void;
 }
 
+const DATE_LOCALES: Record<Locale, string> = {
+  en: 'en-US',
+  tr: 'tr-TR',
+  de: 'de-DE',
+};
+
+const COPY: Record<
+  Locale,
+  {
+    moveUp: string;
+    moveDown: string;
+    orderTitle: (n: number) => string;
+    invalidPdf: string;
+    ready: string;
+    merged: string;
+    pages: (count: number) => string;
+    previewTitle: string;
+    removeTitle: string;
+  }
+> = {
+  en: {
+    moveUp: 'Move up',
+    moveDown: 'Move down',
+    orderTitle: (n) => `Order: ${n}`,
+    invalidPdf: 'Invalid PDF',
+    ready: 'Ready',
+    merged: 'Merged',
+    pages: (count) => (count === 1 ? '1 Page' : `${count} Pages`),
+    previewTitle: 'Preview / Inspect',
+    removeTitle: 'Remove from list',
+  },
+  tr: {
+    moveUp: 'Yukarı taşı',
+    moveDown: 'Aşağı taşı',
+    orderTitle: (n) => `Sıra: ${n}`,
+    invalidPdf: 'Hatalı PDF',
+    ready: 'Hazır',
+    merged: 'Birleştirildi',
+    pages: (count) => `${count} Sayfa`,
+    previewTitle: 'Önizle / İncele',
+    removeTitle: 'Listeden Çıkar',
+  },
+  de: {
+    moveUp: 'Nach oben verschieben',
+    moveDown: 'Nach unten verschieben',
+    orderTitle: (n) => `Position: ${n}`,
+    invalidPdf: 'Ungültiges PDF',
+    ready: 'Bereit',
+    merged: 'Zusammengeführt',
+    pages: (count) => (count === 1 ? '1 Seite' : `${count} Seiten`),
+    previewTitle: 'Vorschau / Prüfen',
+    removeTitle: 'Aus Liste entfernen',
+  },
+};
+
 export const PDFFileCard: React.FC<PDFFileCardProps> = ({
   item,
   index,
@@ -34,11 +91,12 @@ export const PDFFileCard: React.FC<PDFFileCardProps> = ({
   onMoveUp,
   onMoveDown,
 }) => {
+  const { locale } = useLanguage();
+  const copy = COPY[locale];
   const isError = !item.isValid || item.errors.length > 0;
-  const isProcessing = item.status === 'processing';
   const isCompleted = item.status === 'completed';
 
-  const formattedDate = new Date(item.lastModified).toLocaleDateString(undefined, {
+  const formattedDate = new Date(item.lastModified).toLocaleDateString(DATE_LOCALES[locale], {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -66,7 +124,7 @@ export const PDFFileCard: React.FC<PDFFileCardProps> = ({
               type="button"
               disabled={index === 0}
               onClick={() => onMoveUp && onMoveUp(index)}
-              title="Yukarı taşı"
+              title={copy.moveUp}
               className="p-1 rounded text-neutral-400 hover:text-white hover:bg-neutral-800 disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-neutral-400 transition-colors"
             >
               <ChevronUp className="w-3.5 h-3.5" />
@@ -75,7 +133,7 @@ export const PDFFileCard: React.FC<PDFFileCardProps> = ({
               type="button"
               disabled={index === totalCount - 1}
               onClick={() => onMoveDown && onMoveDown(index)}
-              title="Aşağı taşı"
+              title={copy.moveDown}
               className="p-1 rounded text-neutral-400 hover:text-white hover:bg-neutral-800 disabled:opacity-20 disabled:hover:bg-transparent disabled:hover:text-neutral-400 transition-colors"
             >
               <ChevronDown className="w-3.5 h-3.5" />
@@ -91,7 +149,7 @@ export const PDFFileCard: React.FC<PDFFileCardProps> = ({
                   : 'bg-indigo-950/80 text-indigo-300 border-indigo-800/80'
               }
             `}
-            title={`Sıra: ${index + 1}`}
+            title={copy.orderTitle(index + 1)}
           >
             #{index + 1}
           </div>
@@ -132,19 +190,19 @@ export const PDFFileCard: React.FC<PDFFileCardProps> = ({
             {/* Status Pills */}
             {isError && (
               <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-rose-950 text-rose-300 border border-rose-800">
-                Hatalı PDF
+                {copy.invalidPdf}
               </span>
             )}
             {item.isValid && !isCompleted && (
               <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-indigo-950/80 text-indigo-300 border border-indigo-800/60 flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                Hazır
+                {copy.ready}
               </span>
             )}
             {isCompleted && (
               <span className="px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-950 text-emerald-300 border border-emerald-800 flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                Birleştirildi
+                {copy.merged}
               </span>
             )}
           </div>
@@ -158,7 +216,7 @@ export const PDFFileCard: React.FC<PDFFileCardProps> = ({
                 <span className="text-neutral-600">•</span>
                 <span className="inline-flex items-center gap-1 text-indigo-300 bg-indigo-950/40 px-2 py-0.5 rounded border border-indigo-900/50 font-medium">
                   <Layers className="w-3 h-3 text-indigo-400" />
-                  {item.pageCount} Sayfa
+                  {copy.pages(item.pageCount)}
                 </span>
               </>
             )}
@@ -199,7 +257,7 @@ export const PDFFileCard: React.FC<PDFFileCardProps> = ({
               id={`btn-preview-${item.id}`}
               type="button"
               onClick={() => onPreview(item)}
-              title="Önizle / İncele"
+              title={copy.previewTitle}
               className="p-2 rounded-lg text-neutral-400 hover:text-neutral-100 hover:bg-neutral-800 transition-colors"
             >
               <Eye className="w-4 h-4" />
@@ -210,7 +268,7 @@ export const PDFFileCard: React.FC<PDFFileCardProps> = ({
             id={`btn-remove-${item.id}`}
             type="button"
             onClick={() => onRemove(item.id)}
-            title="Listeden Çıkar"
+            title={copy.removeTitle}
             className="p-2 rounded-lg text-neutral-400 hover:text-rose-400 hover:bg-rose-950/30 transition-colors"
           >
             <Trash2 className="w-4 h-4" />

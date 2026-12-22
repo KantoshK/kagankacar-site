@@ -1,5 +1,6 @@
 import { PDFDocument, degrees } from 'pdf-lib';
 import JSZip from 'jszip';
+import type { Locale } from '@/lib/i18n';
 import {
   ValidationConfig,
   FileValidationError,
@@ -12,6 +13,141 @@ import {
   SplitPDFResult,
   SplitPDFFileResult
 } from '../types';
+
+function getActiveLocale(): Locale {
+  if (typeof document !== 'undefined') {
+    const lang = document.documentElement.lang;
+    if (lang === 'en' || lang === 'tr' || lang === 'de') {
+      return lang;
+    }
+  }
+  return 'en';
+}
+
+const HELPER_TEXT: Record<
+  Locale,
+  {
+    duplicateFile: (name: string) => string;
+    invalidType: (exts: string) => string;
+    exceedsSize: (size: string, maxMB: number) => string;
+    corruptedHeader: string;
+    defaultMergedFileName: string;
+    noValidFilesToMerge: string;
+    addingFile: (name: string, idx: number, total: number) => string;
+    compilingMerged: string;
+    completed: string;
+    analyzingOriginal: string;
+    optimizingStreams: string;
+    optimizingPage: (idx: number, total: number) => string;
+    cleaningMetadata: string;
+    compilingCompressed: string;
+    compressedPrefix: string;
+    compressionCompleted: string;
+    loadingDocument: string;
+    applyingRotations: string;
+    savingRotated: string;
+    rotationCompleted: string;
+    rotatedPrefix: string;
+    emptyRange: string;
+    invalidRangePart: (part: string) => string;
+    invalidPageNumber: (part: string) => string;
+    noValidPagesInRange: (maxPages: number) => string;
+    readingOriginal: string;
+    creatingSplitGroup: (idx: number, total: number, name: string) => string;
+    splitCompleted: string;
+  }
+> = {
+  en: {
+    duplicateFile: (name) => `A file named "${name}" is already in the list.`,
+    invalidType: (exts) => `Invalid file type. Only PDF documents (${exts}) are accepted.`,
+    exceedsSize: (size, maxMB) => `File size (${size}) exceeds the maximum allowed limit of ${maxMB} MB.`,
+    corruptedHeader: 'File content is not a valid PDF format (%PDF- signature missing).',
+    defaultMergedFileName: 'merged-document.pdf',
+    noValidFilesToMerge: 'No valid PDF files found to merge.',
+    addingFile: (name, idx, total) => `Adding "${name}" (${idx}/${total})...`,
+    compilingMerged: 'Compiling merged PDF file...',
+    completed: 'Completed!',
+    analyzingOriginal: 'Analyzing original PDF structure...',
+    optimizingStreams: 'Optimizing pages and object streams...',
+    optimizingPage: (idx, total) => `Optimizing page ${idx}/${total}...`,
+    cleaningMetadata: 'Removing unnecessary metadata and trackers...',
+    compilingCompressed: 'Compiling and saving compressed PDF...',
+    compressedPrefix: 'compressed_',
+    compressionCompleted: 'Compression completed!',
+    loadingDocument: 'Loading PDF document...',
+    applyingRotations: 'Applying page angles and orientations...',
+    savingRotated: 'Saving rotated PDF file...',
+    rotationCompleted: 'Rotation completed!',
+    rotatedPrefix: 'rotated_',
+    emptyRange: 'Please enter a valid page range (e.g., 1-3, 5, 8-10).',
+    invalidRangePart: (part) => `Invalid range definition: "${part}". Example format: 1-5 or 3, 7`,
+    invalidPageNumber: (part) => `Invalid page number: "${part}".`,
+    noValidPagesInRange: (maxPages) => `No valid pages found between 1 and ${maxPages} in the specified range.`,
+    readingOriginal: 'Reading original PDF file...',
+    creatingSplitGroup: (idx, total, name) => `Creating part ${idx}/${total}: ${name}...`,
+    splitCompleted: 'PDF splitting completed successfully!',
+  },
+  tr: {
+    duplicateFile: (name) => `"${name}" isimli dosya listede zaten mevcut.`,
+    invalidType: (exts) => `Geçersiz dosya tipi. Yalnızca PDF belgeleri (${exts}) kabul edilir.`,
+    exceedsSize: (size, maxMB) => `Dosya boyutu (${size}), izin verilen maksimum sınır olan ${maxMB} MB'ı aşıyor.`,
+    corruptedHeader: 'Dosya içeriği geçerli bir PDF formatında değil (%PDF- imzası eksik).',
+    defaultMergedFileName: 'birlestirilmis-dokuman.pdf',
+    noValidFilesToMerge: 'Birleştirilecek geçerli bir PDF dosyası bulunamadı.',
+    addingFile: (name, idx, total) => `"${name}" ekleniyor (${idx}/${total})...`,
+    compilingMerged: 'Birleştirilmiş PDF dosyası derleniyor...',
+    completed: 'Tamamlandı!',
+    analyzingOriginal: 'Orijinal PDF yapısı analiz ediliyor...',
+    optimizingStreams: 'Sayfalar ve nesne akışları optimize ediliyor...',
+    optimizingPage: (idx, total) => `Sayfa ${idx}/${total} optimize ediliyor...`,
+    cleaningMetadata: 'Gereksiz meta veriler ve izleyiciler temizleniyor...',
+    compilingCompressed: 'Sıkıştırılmış PDF derleniyor ve kaydediliyor...',
+    compressedPrefix: 'sikistirilmis_',
+    compressionCompleted: 'Sıkıştırma tamamlandı!',
+    loadingDocument: 'PDF belgesi yükleniyor...',
+    applyingRotations: 'Sayfa açıları ve oryantasyonları dönüştürülüyor...',
+    savingRotated: 'Döndürülmüş PDF dosyası kaydediliyor...',
+    rotationCompleted: 'Döndürme işlemi tamamlandı!',
+    rotatedPrefix: 'dondurulmus_',
+    emptyRange: 'Lütfen geçerli bir sayfa aralığı girin (örn: 1-3, 5, 8-10).',
+    invalidRangePart: (part) => `Geçersiz aralık tanımı: "${part}". Örnek format: 1-5 veya 3, 7`,
+    invalidPageNumber: (part) => `Geçersiz sayfa numarası: "${part}".`,
+    noValidPagesInRange: (maxPages) => `Belirtilen aralıkta 1 ile ${maxPages} arasında geçerli sayfa bulunamadı.`,
+    readingOriginal: 'Orijinal PDF dosyası okunuyor...',
+    creatingSplitGroup: (idx, total, name) => `Bölüm ${idx}/${total} oluşturuluyor: ${name}...`,
+    splitCompleted: 'PDF bölme işlemi başarıyla tamamlandı!',
+  },
+  de: {
+    duplicateFile: (name) => `Eine Datei mit dem Namen "${name}" befindet sich bereits in der Liste.`,
+    invalidType: (exts) => `Ungültiger Dateityp. Es werden nur PDF-Dokumente (${exts}) akzeptiert.`,
+    exceedsSize: (size, maxMB) => `Die Dateigröße (${size}) überschreitet das zulässige Maximum von ${maxMB} MB.`,
+    corruptedHeader: 'Der Dateiinhalt hat kein gültiges PDF-Format (%PDF--Signatur fehlt).',
+    defaultMergedFileName: 'zusammengefuegt.pdf',
+    noValidFilesToMerge: 'Keine gültigen PDF-Dateien zum Zusammenführen gefunden.',
+    addingFile: (name, idx, total) => `"${name}" wird hinzugefügt (${idx}/${total})...`,
+    compilingMerged: 'Zusammengeführte PDF-Datei wird erstellt...',
+    completed: 'Abgeschlossen!',
+    analyzingOriginal: 'Ursprüngliche PDF-Struktur wird analysiert...',
+    optimizingStreams: 'Seiten und Objektströme werden optimiert...',
+    optimizingPage: (idx, total) => `Seite ${idx}/${total} wird optimiert...`,
+    cleaningMetadata: 'Unnötige Metadaten und Tracker werden entfernt...',
+    compilingCompressed: 'Komprimiertes PDF wird erstellt und gespeichert...',
+    compressedPrefix: 'komprimiert_',
+    compressionCompleted: 'Komprimierung abgeschlossen!',
+    loadingDocument: 'PDF-Dokument wird geladen...',
+    applyingRotations: 'Seitenwinkel und Ausrichtungen werden angepasst...',
+    savingRotated: 'Gedrehte PDF-Datei wird gespeichert...',
+    rotationCompleted: 'Drehung abgeschlossen!',
+    rotatedPrefix: 'gedreht_',
+    emptyRange: 'Bitte geben Sie einen gültigen Seitenbereich ein (z. B. 1-3, 5, 8-10).',
+    invalidRangePart: (part) => `Ungültige Bereichsangabe: "${part}". Beispielformat: 1-5 oder 3, 7`,
+    invalidPageNumber: (part) => `Ungültige Seitenzahl: "${part}".`,
+    noValidPagesInRange: (maxPages) => `Im angegebenen Bereich wurden keine gültigen Seiten zwischen 1 und ${maxPages} gefunden.`,
+    readingOriginal: 'Ursprüngliche PDF-Datei wird gelesen...',
+    creatingSplitGroup: (idx, total, name) => `Teil ${idx}/${total} wird erstellt: ${name}...`,
+    splitCompleted: 'PDF-Aufteilung erfolgreich abgeschlossen!',
+  },
+};
 
 export function formatFileSize(bytes: number): string {
   if (bytes === 0) return '0 B';
@@ -38,14 +174,14 @@ export async function validateAndInspectPDF(
   headerVersion?: string;
   pageCount?: number;
 }> {
+  const t = HELPER_TEXT[getActiveLocale()];
   const errors: FileValidationError[] = [];
-  const maxBytes = config.maxSizeInMB * 1024 * 1024;
 
   // 1. Check duplicate name
   if (existingFileNames.includes(file.name)) {
     errors.push({
       code: 'DUPLICATE_FILE',
-      message: `"${file.name}" isimli dosya listede zaten mevcut.`,
+      message: t.duplicateFile(file.name),
     });
   }
 
@@ -57,7 +193,7 @@ export async function validateAndInspectPDF(
   if (!hasValidExtension || !hasValidMime) {
     errors.push({
       code: 'INVALID_TYPE',
-      message: `Geçersiz dosya tipi. Yalnızca PDF belgeleri (${config.allowedExtensions.join(', ')}) kabul edilir.`,
+      message: t.invalidType(config.allowedExtensions.join(', ')),
     });
   }
 
@@ -67,7 +203,7 @@ export async function validateAndInspectPDF(
     if (file.size > maxBytes) {
       errors.push({
         code: 'EXCEEDS_SIZE',
-        message: `Dosya boyutu (${formatFileSize(file.size)}), izin verilen maksimum sınır olan ${config.maxSizeInMB} MB'ı aşıyor.`,
+        message: t.exceedsSize(formatFileSize(file.size), config.maxSizeInMB),
       });
     }
   }
@@ -85,7 +221,7 @@ export async function validateAndInspectPDF(
       if (config.verifyPdfHeader && !headerText.startsWith('%PDF-')) {
         errors.push({
           code: 'CORRUPTED_HEADER',
-          message: 'Dosya içeriği geçerli bir PDF formatında değil (%PDF- imzası eksik).',
+          message: t.corruptedHeader,
         });
       } else {
         const match = headerText.match(/%PDF-([0-9.]+)/);
@@ -165,12 +301,13 @@ export function createPDFFileItem(
  */
 export async function mergePDFs(
   files: PDFFileItem[],
-  customOutputName: string = 'birlestirilmis-dokuman.pdf',
+  customOutputName?: string,
   onProgress?: (progress: number, stepText: string) => void
 ): Promise<MergedPDFResult> {
+  const t = HELPER_TEXT[getActiveLocale()];
   const validFiles = files.filter(f => f.isValid);
   if (validFiles.length === 0) {
-    throw new Error('Birleştirilecek geçerli bir PDF dosyası bulunamadı.');
+    throw new Error(t.noValidFilesToMerge);
   }
 
   const mergedPdf = await PDFDocument.create();
@@ -181,7 +318,7 @@ export async function mergePDFs(
     const currentPercent = Math.round((i / validFiles.length) * 85);
     onProgress?.(
       currentPercent,
-      `"${item.name}" ekleniyor (${i + 1}/${validFiles.length})...`
+      t.addingFile(item.name, i + 1, validFiles.length)
     );
 
     const arrayBuffer = await item.file.arrayBuffer();
@@ -195,15 +332,15 @@ export async function mergePDFs(
     }
   }
 
-  onProgress?.(90, 'Birleştirilmiş PDF dosyası derleniyor...');
+  onProgress?.(90, t.compilingMerged);
   const mergedBytes = await mergedPdf.save();
-  onProgress?.(100, 'Tamamlandı!');
+  onProgress?.(100, t.completed);
 
   const blob = new Blob([new Uint8Array(mergedBytes)], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);
 
-  let cleanName = customOutputName.trim();
-  if (!cleanName) cleanName = 'birlestirilmis-dokuman.pdf';
+  let cleanName = (customOutputName ?? t.defaultMergedFileName).trim();
+  if (!cleanName) cleanName = t.defaultMergedFileName;
   if (!cleanName.toLowerCase().endsWith('.pdf')) {
     cleanName = `${cleanName}.pdf`;
   }
@@ -230,13 +367,14 @@ export async function compressPDF(
   customOutputName?: string,
   onProgress?: (progress: number, stepText: string) => void
 ): Promise<CompressedPDFResult> {
-  onProgress?.(15, 'Orijinal PDF yapısı analiz ediliyor...');
+  const t = HELPER_TEXT[getActiveLocale()];
+  onProgress?.(15, t.analyzingOriginal);
 
   const arrayBuffer = await fileItem.file.arrayBuffer();
   const originalSize = fileItem.file.size;
   const sourcePdf = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
 
-  onProgress?.(40, 'Sayfalar ve nesne akışları optimize ediliyor...');
+  onProgress?.(40, t.optimizingStreams);
   const newPdf = await PDFDocument.create();
 
   const totalPageCount = sourcePdf.getPageCount();
@@ -248,13 +386,13 @@ export async function compressPDF(
     newPdf.addPage(page);
     onProgress?.(
       40 + Math.round(((i + 1) / copiedPages.length) * 35),
-      `Sayfa ${i + 1}/${copiedPages.length} optimize ediliyor...`
+      t.optimizingPage(i + 1, copiedPages.length)
     );
   }
 
   // Metadata cleaning
   if (options.removeMetadata) {
-    onProgress?.(80, 'Gereksiz meta veriler ve izleyiciler temizleniyor...');
+    onProgress?.(80, t.cleaningMetadata);
     newPdf.setTitle('');
     newPdf.setAuthor('');
     newPdf.setSubject('');
@@ -263,7 +401,7 @@ export async function compressPDF(
     newPdf.setCreator('PDF Optimizer');
   }
 
-  onProgress?.(90, 'Sıkıştırılmış PDF derleniyor ve kaydediliyor...');
+  onProgress?.(90, t.compilingCompressed);
   const compressedBytes = await newPdf.save({
     useObjectStreams: true,
     addDefaultPage: false,
@@ -276,12 +414,12 @@ export async function compressPDF(
   const rawSavings = originalSize > 0 ? ((originalSize - compressedSize) / originalSize) * 100 : 0;
   const savingsPercentage = Math.max(0, parseFloat(rawSavings.toFixed(1)));
 
-  let cleanName = (customOutputName || `sikistirilmis_${fileItem.name}`).trim();
+  let cleanName = (customOutputName || `${t.compressedPrefix}${fileItem.name}`).trim();
   if (!cleanName.toLowerCase().endsWith('.pdf')) {
     cleanName = `${cleanName}.pdf`;
   }
 
-  onProgress?.(100, 'Sıkıştırma tamamlandı!');
+  onProgress?.(100, t.compressionCompleted);
 
   return {
     blob,
@@ -323,12 +461,13 @@ export async function rotatePDFPages(
   customOutputName?: string,
   onProgress?: (progress: number, stepText: string) => void
 ): Promise<RotatedPDFResult> {
-  onProgress?.(20, 'PDF belgesi yükleniyor...');
+  const t = HELPER_TEXT[getActiveLocale()];
+  onProgress?.(20, t.loadingDocument);
   const arrayBuffer = await fileItem.file.arrayBuffer();
   const pdfDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
   const pages = pdfDoc.getPages();
 
-  onProgress?.(50, 'Sayfa açıları ve oryantasyonları dönüştürülüyor...');
+  onProgress?.(50, t.applyingRotations);
   for (const rot of pageRotations) {
     const pageIdx = rot.pageNumber - 1;
     if (pageIdx >= 0 && pageIdx < pages.length) {
@@ -336,14 +475,14 @@ export async function rotatePDFPages(
     }
   }
 
-  onProgress?.(85, 'Döndürülmüş PDF dosyası kaydediliyor...');
+  onProgress?.(85, t.savingRotated);
   const rotatedBytes = await pdfDoc.save();
-  onProgress?.(100, 'Döndürme işlemi tamamlandı!');
+  onProgress?.(100, t.rotationCompleted);
 
   const blob = new Blob([new Uint8Array(rotatedBytes)], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);
 
-  let cleanName = (customOutputName || `dondurulmus_${fileItem.name}`).trim();
+  let cleanName = (customOutputName || `${t.rotatedPrefix}${fileItem.name}`).trim();
   if (!cleanName.toLowerCase().endsWith('.pdf')) {
     cleanName = `${cleanName}.pdf`;
   }
@@ -366,9 +505,10 @@ export function parsePageRangeString(
   rangeStr: string,
   maxPages: number
 ): { pages: number[]; error?: string } {
+  const t = HELPER_TEXT[getActiveLocale()];
   const trimmed = rangeStr.trim();
   if (!trimmed) {
-    return { pages: [], error: 'Lütfen geçerli bir sayfa aralığı girin (örn: 1-3, 5, 8-10).' };
+    return { pages: [], error: t.emptyRange };
   }
 
   const parts = trimmed.split(/[,;\s]+/).filter(Boolean);
@@ -383,7 +523,7 @@ export function parsePageRangeString(
       if (isNaN(start) || isNaN(end) || start < 1 || end < start) {
         return {
           pages: [],
-          error: `Geçersiz aralık tanımı: "${part}". Örnek format: 1-5 veya 3, 7`,
+          error: t.invalidRangePart(part),
         };
       }
 
@@ -397,7 +537,7 @@ export function parsePageRangeString(
       if (isNaN(page) || page < 1) {
         return {
           pages: [],
-          error: `Geçersiz sayfa numarası: "${part}".`,
+          error: t.invalidPageNumber(part),
         };
       }
       if (page <= maxPages) {
@@ -410,7 +550,7 @@ export function parsePageRangeString(
   if (sortedPages.length === 0) {
     return {
       pages: [],
-      error: `Belirtilen aralıkta 1 ile ${maxPages} arasında geçerli sayfa bulunamadı.`,
+      error: t.noValidPagesInRange(maxPages),
     };
   }
 
@@ -425,7 +565,8 @@ export async function splitPDF(
   splitGroups: { name: string; pages: number[] }[],
   onProgress?: (progress: number, stepText: string) => void
 ): Promise<SplitPDFResult> {
-  onProgress?.(10, 'Orijinal PDF dosyası okunuyor...');
+  const t = HELPER_TEXT[getActiveLocale()];
+  onProgress?.(10, t.readingOriginal);
   const arrayBuffer = await file.arrayBuffer();
   const srcDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
   const totalSrcPages = srcDoc.getPageCount();
@@ -438,7 +579,7 @@ export async function splitPDF(
     const groupProgress = Math.round(15 + ((i + 1) / totalGroups) * 80);
     onProgress?.(
       groupProgress,
-      `Bölüm ${i + 1}/${totalGroups} oluşturuluyor: ${group.name}...`
+      t.creatingSplitGroup(i + 1, totalGroups, group.name)
     );
 
     // Validate page numbers (1-based to 0-based)
@@ -473,7 +614,7 @@ export async function splitPDF(
     });
   }
 
-  onProgress?.(100, 'PDF bölme işlemi başarıyla tamamlandı!');
+  onProgress?.(100, t.splitCompleted);
 
   return {
     files: results,

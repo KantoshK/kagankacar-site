@@ -22,6 +22,8 @@ import { loadAllThumbnailsProgressively } from '../utils/pdfPreviewHelper';
 import { PDFDropzone } from './PDFDropzone';
 import { HardDrive } from 'lucide-react';
 import { addHistoryItem } from '../utils/historyDb';
+import { useLanguage } from '@/components/LanguageProvider';
+import { type Locale } from '@/lib/i18n';
 
 interface RotateViewProps {
   onNotify: (type: 'success' | 'error' | 'info', message: string) => void;
@@ -30,12 +32,266 @@ interface RotateViewProps {
   initialFile?: File | null;
 }
 
+const ROTATE_COPY: Record<
+  Locale,
+  {
+    invalidPdfError: string;
+    analyzingStep: string;
+    rotatedPrefix: string;
+    fileLoadedNotify: (fileName: string, count: number) => string;
+    fileReadError: (msg: string) => string;
+    unknownError: string;
+    rotatedAllNotify: (angle: string) => string;
+    resetAnglesNotify: string;
+    processingStep: string;
+    progressLoadingDoc: string;
+    progressRotatingPages: string;
+    progressSavingPdf: string;
+    progressDone: string;
+    historyTitle: (fileName: string) => string;
+    rotateSuccessNotify: string;
+    rotateError: (msg: string) => string;
+    headerTitle: string;
+    headerDescription: string;
+    loadingPreviewsBadge: string;
+    livePreviewActiveBadge: string;
+    totalPrefix: string;
+    pageCountLabel: (count: number) => string;
+    rotateAllCwTitle: string;
+    rotateAllCwLabel: string;
+    rotateAllCcwTitle: string;
+    rotateAllCcwLabel: string;
+    resetAnglesTitle: string;
+    differentFileLabel: string;
+    gridTitle: string;
+    gridHintBefore: string;
+    gridHintHighlight: string;
+    gridHintAfter: string;
+    pageLabel: (num: number) => string;
+    loadingLabel: string;
+    zoomInspectTitle: string;
+    rotateSingleCcwTitle: string;
+    rotateSingleCwTitle: string;
+    applyButtonLabel: string;
+    resultTitle: string;
+    readyBadge: string;
+    resultDescription: (count: number) => string;
+    saveToDriveLabel: string;
+    downloadLabel: (size: string) => string;
+    outputFileNameLabel: string;
+    outputFileNameHint: string;
+    saveButtonLabel: string;
+    fallbackViewerMessage: string;
+    openInNewTabLabel: string;
+    rotateAnotherFileLabel: string;
+    modalPreviewTitle: (num: number) => string;
+    modalAngleLabel: (angle: number) => string;
+    zoomOutTitle: string;
+    zoomInTitle: string;
+    loadingPageImage: string;
+    prevPageLabel: string;
+    pageOfTotal: (num: number, total: number) => string;
+    nextPageLabel: string;
+  }
+> = {
+  en: {
+    invalidPdfError: 'Please select a valid PDF file.',
+    analyzingStep: 'Analyzing PDF pages and orientations...',
+    rotatedPrefix: 'rotated_',
+    fileLoadedNotify: (fileName, count) =>
+      `"${fileName}" (${count} ${count === 1 ? 'page' : 'pages'}) loaded. Preparing page previews...`,
+    fileReadError: (msg) => `Could not read file: ${msg}`,
+    unknownError: 'Unknown error',
+    rotatedAllNotify: (angle) => `All pages rotated by ${angle}.`,
+    resetAnglesNotify: 'All page angles have been reset to default (0°).',
+    processingStep: 'Processing pages with new angles...',
+    progressLoadingDoc: 'Loading PDF document...',
+    progressRotatingPages: 'Updating page angles and orientations...',
+    progressSavingPdf: 'Saving rotated PDF file...',
+    progressDone: 'Rotation completed!',
+    historyTitle: (fileName) => `Rotate Pages (${fileName})`,
+    rotateSuccessNotify: 'PDF pages rotated successfully and new file created!',
+    rotateError: (msg) => `Rotation error: ${msg}`,
+    headerTitle: 'Preview & Rotate PDF Pages',
+    headerDescription:
+      "Rotate pages individually or all at once by 90°, 180°, or 270° with live previews of each page's actual content.",
+    loadingPreviewsBadge: 'Loading Previews...',
+    livePreviewActiveBadge: 'Live Page Preview Active',
+    totalPrefix: 'Total',
+    pageCountLabel: (count) => `${count} ${count === 1 ? 'Page' : 'Pages'}`,
+    rotateAllCwTitle: 'Rotate all pages 90° clockwise',
+    rotateAllCwLabel: 'Rotate All +90°',
+    rotateAllCcwTitle: 'Rotate all pages 90° counter-clockwise',
+    rotateAllCcwLabel: 'Rotate All -90°',
+    resetAnglesTitle: 'Reset to default angles (0°)',
+    differentFileLabel: 'Different File',
+    gridTitle: 'Live Page Previews & Orientation',
+    gridHintBefore: 'Hover over a page and click the ',
+    gridHintHighlight: 'Preview',
+    gridHintAfter: ' icon to inspect it full-screen.',
+    pageLabel: (num) => `Page ${num}`,
+    loadingLabel: 'Loading',
+    zoomInspectTitle: 'Zoom & Inspect Page',
+    rotateSingleCcwTitle: 'Rotate 90° counter-clockwise',
+    rotateSingleCwTitle: 'Rotate 90° clockwise',
+    applyButtonLabel: 'Apply Rotations & Create PDF',
+    resultTitle: 'PDF Pages Rotated Successfully!',
+    readyBadge: 'Ready',
+    resultDescription: (count) =>
+      `Your ${count}-page PDF document has been saved with its new orientation.`,
+    saveToDriveLabel: 'Save to Drive',
+    downloadLabel: (size) => `Download (${size})`,
+    outputFileNameLabel: 'Output File Name',
+    outputFileNameHint: 'You can rename the file before downloading.',
+    saveButtonLabel: 'Save',
+    fallbackViewerMessage: 'Your rotated PDF document is ready.',
+    openInNewTabLabel: 'Open in New Tab',
+    rotateAnotherFileLabel: 'Rotate Another File',
+    modalPreviewTitle: (num) => `Page ${num} Detailed Preview`,
+    modalAngleLabel: (angle) => `Angle: ${angle}°`,
+    zoomOutTitle: 'Zoom out',
+    zoomInTitle: 'Zoom in',
+    loadingPageImage: 'Loading page image...',
+    prevPageLabel: '← Previous Page',
+    pageOfTotal: (num, total) => `Page ${num} / ${total}`,
+    nextPageLabel: 'Next Page →',
+  },
+  tr: {
+    invalidPdfError: 'Lütfen geçerli bir PDF dosyası seçin.',
+    analyzingStep: 'PDF sayfaları ve yönlendirmeleri analiz ediliyor...',
+    rotatedPrefix: 'dondurulmus_',
+    fileLoadedNotify: (fileName, count) =>
+      `"${fileName}" (${count} sayfa) yüklendi. Sayfa önizlemeleri hazırlanıyor...`,
+    fileReadError: (msg) => `Dosya okunamadı: ${msg}`,
+    unknownError: 'Bilinmeyen hata',
+    rotatedAllNotify: (angle) => `Tüm sayfalar ${angle} döndürüldü.`,
+    resetAnglesNotify: 'Tüm sayfaların açısı varsayılana (0°) sıfırlandı.',
+    processingStep: 'Sayfalar yeni açılarla işleniyor...',
+    progressLoadingDoc: 'PDF belgesi yükleniyor...',
+    progressRotatingPages: 'Sayfa açıları ve oryantasyonları dönüştürülüyor...',
+    progressSavingPdf: 'Döndürülmüş PDF dosyası kaydediliyor...',
+    progressDone: 'Döndürme işlemi tamamlandı!',
+    historyTitle: (fileName) => `Sayfa Döndürme (${fileName})`,
+    rotateSuccessNotify: 'PDF sayfaları başarıyla döndürüldü ve yeni dosya oluşturuldu!',
+    rotateError: (msg) => `Döndürme hatası: ${msg}`,
+    headerTitle: 'PDF Sayfalarını Önizleme & Döndürme',
+    headerDescription:
+      'Her sayfanın gerçek içeriğini canlı görerek sayfaları tek tek veya topluca 90°, 180°, 270° döndürün.',
+    loadingPreviewsBadge: 'Önizlemeler Yükleniyor...',
+    livePreviewActiveBadge: 'Canlı Sayfa Önizleme Aktif',
+    totalPrefix: 'Toplam',
+    pageCountLabel: (count) => `${count} Sayfa`,
+    rotateAllCwTitle: 'Tüm sayfaları saat yönünde 90° döndür',
+    rotateAllCwLabel: 'Tümünü +90° Çevir',
+    rotateAllCcwTitle: 'Tüm sayfaları saat yönünün tersine 90° döndür',
+    rotateAllCcwLabel: 'Tümünü -90° Çevir',
+    resetAnglesTitle: 'Varsayılan açılara (0°) sıfırla',
+    differentFileLabel: 'Farklı Dosya',
+    gridTitle: 'Canlı Sayfa Önizlemeleri & Yönlendirme',
+    gridHintBefore: 'Sayfa üzerine gelip ',
+    gridHintHighlight: 'Büyüteç',
+    gridHintAfter: ' ile sayfayı tam ekran inceleyebilirsiniz.',
+    pageLabel: (num) => `Sayfa ${num}`,
+    loadingLabel: 'Yükleniyor',
+    zoomInspectTitle: 'Sayfayı Büyüt ve İncele',
+    rotateSingleCcwTitle: 'Saat yönü tersine 90° döndür',
+    rotateSingleCwTitle: 'Saat yönünde 90° döndür',
+    applyButtonLabel: 'Döndürmeleri Uygula ve PDF Oluştur',
+    resultTitle: 'PDF Sayfaları Başarıyla Döndürüldü!',
+    readyBadge: 'Hazır',
+    resultDescription: (count) =>
+      `${count} sayfalık PDF belgeniz yeni oryantasyonu ile kaydedildi.`,
+    saveToDriveLabel: "Drive'a Kaydet",
+    downloadLabel: (size) => `İndir (${size})`,
+    outputFileNameLabel: 'Çıktı Dosyası Adı',
+    outputFileNameHint: 'İndirmeden önce dosya ismini güncelleyebilirsiniz.',
+    saveButtonLabel: 'Kaydet',
+    fallbackViewerMessage: 'Döndürülmüş PDF belgeniz hazır.',
+    openInNewTabLabel: 'Yeni Sekmede Aç',
+    rotateAnotherFileLabel: 'Yeni Bir Dosya Döndür',
+    modalPreviewTitle: (num) => `Sayfa ${num} Detaylı Önizleme`,
+    modalAngleLabel: (angle) => `Açı: ${angle}°`,
+    zoomOutTitle: 'Uzaklaştır',
+    zoomInTitle: 'Yakınlaştır',
+    loadingPageImage: 'Sayfa görüntüsü yükleniyor...',
+    prevPageLabel: '← Önceki Sayfa',
+    pageOfTotal: (num, total) => `Sayfa ${num} / ${total}`,
+    nextPageLabel: 'Sonraki Sayfa →',
+  },
+  de: {
+    invalidPdfError: 'Bitte wähle eine gültige PDF-Datei aus.',
+    analyzingStep: 'PDF-Seiten und Ausrichtungen werden analysiert...',
+    rotatedPrefix: 'gedreht_',
+    fileLoadedNotify: (fileName, count) =>
+      `"${fileName}" (${count} ${count === 1 ? 'Seite' : 'Seiten'}) geladen. Seitenvorschauen werden vorbereitet...`,
+    fileReadError: (msg) => `Datei konnte nicht gelesen werden: ${msg}`,
+    unknownError: 'Unbekannter Fehler',
+    rotatedAllNotify: (angle) => `Alle Seiten um ${angle} gedreht.`,
+    resetAnglesNotify: 'Alle Seitenwinkel wurden auf den Standardwert (0°) zurückgesetzt.',
+    processingStep: 'Seiten werden mit den neuen Winkeln verarbeitet...',
+    progressLoadingDoc: 'PDF-Dokument wird geladen...',
+    progressRotatingPages: 'Seitenwinkel und Ausrichtungen werden angepasst...',
+    progressSavingPdf: 'Gedrehte PDF-Datei wird gespeichert...',
+    progressDone: 'Drehung abgeschlossen!',
+    historyTitle: (fileName) => `Seiten drehen (${fileName})`,
+    rotateSuccessNotify: 'PDF-Seiten wurden erfolgreich gedreht und eine neue Datei erstellt!',
+    rotateError: (msg) => `Drehfehler: ${msg}`,
+    headerTitle: 'PDF-Seiten anzeigen & drehen',
+    headerDescription:
+      'Drehe Seiten einzeln oder gesammelt um 90°, 180° oder 270° mit Live-Vorschau des echten Seiteninhalts.',
+    loadingPreviewsBadge: 'Vorschauen werden geladen...',
+    livePreviewActiveBadge: 'Live-Seitenvorschau aktiv',
+    totalPrefix: 'Insgesamt',
+    pageCountLabel: (count) => `${count} ${count === 1 ? 'Seite' : 'Seiten'}`,
+    rotateAllCwTitle: 'Alle Seiten um 90° im Uhrzeigersinn drehen',
+    rotateAllCwLabel: 'Alle +90° drehen',
+    rotateAllCcwTitle: 'Alle Seiten um 90° gegen den Uhrzeigersinn drehen',
+    rotateAllCcwLabel: 'Alle -90° drehen',
+    resetAnglesTitle: 'Auf Standardwinkel (0°) zurücksetzen',
+    differentFileLabel: 'Andere Datei',
+    gridTitle: 'Live-Seitenvorschauen & Ausrichtung',
+    gridHintBefore: 'Fahre über eine Seite und klicke auf die ',
+    gridHintHighlight: 'Vorschau',
+    gridHintAfter: ', um sie im Vollbild zu prüfen.',
+    pageLabel: (num) => `Seite ${num}`,
+    loadingLabel: 'Lädt',
+    zoomInspectTitle: 'Seite vergrößern & prüfen',
+    rotateSingleCcwTitle: 'Um 90° gegen den Uhrzeigersinn drehen',
+    rotateSingleCwTitle: 'Um 90° im Uhrzeigersinn drehen',
+    applyButtonLabel: 'Drehungen anwenden & PDF erstellen',
+    resultTitle: 'PDF-Seiten erfolgreich gedreht!',
+    readyBadge: 'Bereit',
+    resultDescription: (count) =>
+      `Dein ${count}-seitiges PDF-Dokument wurde mit der neuen Ausrichtung gespeichert.`,
+    saveToDriveLabel: 'In Drive speichern',
+    downloadLabel: (size) => `Herunterladen (${size})`,
+    outputFileNameLabel: 'Ausgabedateiname',
+    outputFileNameHint: 'Du kannst den Dateinamen vor dem Herunterladen anpassen.',
+    saveButtonLabel: 'Speichern',
+    fallbackViewerMessage: 'Dein gedrehtes PDF-Dokument ist bereit.',
+    openInNewTabLabel: 'In neuem Tab öffnen',
+    rotateAnotherFileLabel: 'Weitere Datei drehen',
+    modalPreviewTitle: (num) => `Seite ${num} Detailvorschau`,
+    modalAngleLabel: (angle) => `Winkel: ${angle}°`,
+    zoomOutTitle: 'Verkleinern',
+    zoomInTitle: 'Vergrößern',
+    loadingPageImage: 'Seitenbild wird geladen...',
+    prevPageLabel: '← Vorherige Seite',
+    pageOfTotal: (num, total) => `Seite ${num} / ${total}`,
+    nextPageLabel: 'Nächste Seite →',
+  },
+};
+
 export const RotateView: React.FC<RotateViewProps> = ({
   onNotify,
   onOpenGoogleDrive,
   onSaveToDrive,
   initialFile,
 }) => {
+  const { locale } = useLanguage();
+  const copy = ROTATE_COPY[locale];
+  const formatPercent = (value: number) => (locale === 'tr' ? `%${value}` : `${value}%`);
+
   const [fileItem, setFileItem] = useState<PDFFileItem | null>(null);
   const [pages, setPages] = useState<PageRotationInfo[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -49,18 +305,26 @@ export const RotateView: React.FC<RotateViewProps> = ({
   const [previewingPageNumber, setPreviewingPageNumber] = useState<number | null>(null);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
 
+  useEffect(() => {
+    if (!fileItem) return;
+    const defaultNames = Object.values(ROTATE_COPY).map((c) => `${c.rotatedPrefix}${fileItem.name}`);
+    if (defaultNames.includes(outputFileName)) {
+      setOutputFileName(`${copy.rotatedPrefix}${fileItem.name}`);
+    }
+  }, [locale, fileItem, copy.rotatedPrefix, outputFileName]);
+
   const handleFilesSelected = async (files: File[]) => {
     if (files.length === 0) return;
     const file = files[0];
     if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
-      onNotify('error', 'Lütfen geçerli bir PDF dosyası seçin.');
+      onNotify('error', copy.invalidPdfError);
       return;
     }
 
     try {
       setIsProcessing(true);
       setProgress(15);
-      setProgressStep('PDF sayfaları ve yönlendirmeleri analiz ediliyor...');
+      setProgressStep(copy.analyzingStep);
 
       const pageRotations = await getPDFPagesRotation(file);
 
@@ -81,7 +345,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
 
       setFileItem(item);
       setPages(pageRotations);
-      setOutputFileName(`dondurulmus_${file.name}`);
+      setOutputFileName(`${copy.rotatedPrefix}${file.name}`);
       setResult(null);
       setIsProcessing(false);
 
@@ -97,10 +361,10 @@ export const RotateView: React.FC<RotateViewProps> = ({
         setIsLoadingThumbnails(false);
       });
 
-      onNotify('success', `"${file.name}" (${pageRotations.length} sayfa) yüklendi. Sayfa önizlemeleri hazırlanıyor...`);
+      onNotify('success', copy.fileLoadedNotify(file.name, pageRotations.length));
     } catch (err: any) {
       setIsProcessing(false);
-      onNotify('error', `Dosya okunamadı: ${err.message || 'Bilinmeyen hata'}`);
+      onNotify('error', copy.fileReadError(err.message || copy.unknownError));
     }
   };
 
@@ -132,7 +396,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
         currentAngle: (p.currentAngle + deltaDegrees + 360) % 360,
       }))
     );
-    onNotify('info', `Tüm sayfalar ${deltaDegrees > 0 ? '+90°' : '-90°'} döndürüldü.`);
+    onNotify('info', copy.rotatedAllNotify(deltaDegrees > 0 ? '+90°' : '-90°'));
   };
 
   // Reset all rotations
@@ -143,7 +407,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
         currentAngle: 0,
       }))
     );
-    onNotify('info', 'Tüm sayfaların açısı varsayılana (0°) sıfırlandı.');
+    onNotify('info', copy.resetAnglesNotify);
   };
 
   // Execute and compile rotated PDF
@@ -153,15 +417,23 @@ export const RotateView: React.FC<RotateViewProps> = ({
     try {
       setIsProcessing(true);
       setProgress(10);
-      setProgressStep('Sayfalar yeni açılarla işleniyor...');
+      setProgressStep(copy.processingStep);
 
       const rotResult = await rotatePDFPages(
         fileItem,
         pages,
         outputFileName,
-        (prog, step) => {
+        (prog) => {
           setProgress(prog);
-          setProgressStep(step);
+          if (prog <= 20) {
+            setProgressStep(copy.progressLoadingDoc);
+          } else if (prog <= 50) {
+            setProgressStep(copy.progressRotatingPages);
+          } else if (prog < 100) {
+            setProgressStep(copy.progressSavingPdf);
+          } else {
+            setProgressStep(copy.progressDone);
+          }
         }
       );
 
@@ -171,7 +443,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
       try {
         await addHistoryItem({
           category: 'rotate',
-          title: `Sayfa Döndürme (${rotResult.fileName})`,
+          title: copy.historyTitle(rotResult.fileName),
           fileName: rotResult.fileName,
           fileBlob: rotResult.blob,
           fileSize: rotResult.totalSize,
@@ -180,12 +452,12 @@ export const RotateView: React.FC<RotateViewProps> = ({
           sourceFiles: [{ name: fileItem.name, size: fileItem.size, blob: fileItem.file }],
         });
       } catch (histErr) {
-        console.error('Geçmişe kaydedilemedi:', histErr);
+        console.error('Failed to save to history:', histErr);
       }
 
-      onNotify('success', 'PDF sayfaları başarıyla döndürüldü ve yeni dosya oluşturuldu!');
+      onNotify('success', copy.rotateSuccessNotify);
     } catch (err: any) {
-      onNotify('error', `Döndürme hatası: ${err.message || 'Bilinmeyen hata'}`);
+      onNotify('error', copy.rotateError(err.message || copy.unknownError));
     } finally {
       setIsProcessing(false);
     }
@@ -225,21 +497,21 @@ export const RotateView: React.FC<RotateViewProps> = ({
         <div>
           <h2 className="text-base font-semibold text-neutral-100 flex items-center gap-2">
             <RotateCw className="w-5 h-5 text-indigo-400" />
-            PDF Sayfalarını Önizleme &amp; Döndürme
+            {copy.headerTitle}
           </h2>
           <p className="text-xs text-neutral-400 mt-1">
-            Her sayfanın gerçek içeriğini canlı görerek sayfaları tek tek veya topluca 90°, 180°, 270° döndürün.
+            {copy.headerDescription}
           </p>
         </div>
         <div className="flex items-center gap-2">
           {isLoadingThumbnails ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-800 text-[11px] font-mono">
               <Loader2 className="w-3 h-3 animate-spin text-indigo-400" />
-              Önizlemeler Yükleniyor...
+              {copy.loadingPreviewsBadge}
             </span>
           ) : (
             <span className="px-3 py-1 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800 text-[11px] font-mono">
-              Canlı Sayfa Önizleme Aktif
+              {copy.livePreviewActiveBadge}
             </span>
           )}
         </div>
@@ -276,7 +548,11 @@ export const RotateView: React.FC<RotateViewProps> = ({
               <div className="min-w-0">
                 <p className="text-sm font-medium text-neutral-200 truncate">{fileItem.name}</p>
                 <p className="text-xs text-neutral-400 mt-0.5">
-                  Toplam <span className="text-indigo-300 font-semibold">{pages.length} Sayfa</span> • {fileItem.formattedSize}
+                  {copy.totalPrefix}{' '}
+                  <span className="text-indigo-300 font-semibold">
+                    {copy.pageCountLabel(pages.length)}
+                  </span>{' '}
+                  • {fileItem.formattedSize}
                 </p>
               </div>
             </div>
@@ -287,27 +563,27 @@ export const RotateView: React.FC<RotateViewProps> = ({
                 type="button"
                 onClick={() => handleRotateAll(90)}
                 className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-xs text-neutral-200 transition-colors flex items-center gap-1.5"
-                title="Tüm sayfaları saat yönünde 90° döndür"
+                title={copy.rotateAllCwTitle}
               >
                 <RotateCw className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Tümünü +90° Çevir</span>
+                <span>{copy.rotateAllCwLabel}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleRotateAll(-90)}
                 className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-xs text-neutral-200 transition-colors flex items-center gap-1.5"
-                title="Tüm sayfaları saat yönünün tersine 90° döndür"
+                title={copy.rotateAllCcwTitle}
               >
                 <RotateCcw className="w-3.5 h-3.5 text-indigo-400" />
-                <span>Tümünü -90° Çevir</span>
+                <span>{copy.rotateAllCcwLabel}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleResetRotations}
                 className="px-2.5 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-xs text-neutral-400 hover:text-neutral-200 transition-colors"
-                title="Varsayılan açılara (0°) sıfırla"
+                title={copy.resetAnglesTitle}
               >
                 <Undo2 className="w-3.5 h-3.5" />
               </button>
@@ -317,7 +593,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
                 onClick={handleResetAll}
                 className="px-2.5 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-xs text-neutral-400 hover:text-rose-400 transition-colors"
               >
-                Farklı Dosya
+                {copy.differentFileLabel}
               </button>
             </div>
           </div>
@@ -327,9 +603,13 @@ export const RotateView: React.FC<RotateViewProps> = ({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-neutral-400">
               <span className="font-semibold text-neutral-200 flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-indigo-400" />
-                Canlı Sayfa Önizlemeleri &amp; Yönlendirme
+                {copy.gridTitle}
               </span>
-              <span>Sayfa üzerine gelip <strong>Büyüteç</strong> ile sayfayı tam ekran inceleyebilirsiniz.</span>
+              <span>
+                {copy.gridHintBefore}
+                <strong>{copy.gridHintHighlight}</strong>
+                {copy.gridHintAfter}
+              </span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
@@ -343,7 +623,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
                     {p.thumbnailUrl ? (
                       <img
                         src={p.thumbnailUrl}
-                        alt={`Sayfa ${p.pageNumber}`}
+                        alt={copy.pageLabel(p.pageNumber)}
                         className="max-h-full max-w-full object-contain rounded shadow-lg transition-transform duration-300 pointer-events-none"
                         style={{
                           transform: `rotate(${p.currentAngle}deg)`,
@@ -356,7 +636,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
                       >
                         <Loader2 className="w-5 h-5 text-indigo-400 animate-spin mb-1.5" />
                         <span className="text-[10px] font-mono text-neutral-400">
-                          Yükleniyor
+                          {copy.loadingLabel}
                         </span>
                       </div>
                     )}
@@ -369,7 +649,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
                         setZoomLevel(1);
                       }}
                       className="absolute top-2 right-2 p-1.5 rounded-lg bg-neutral-900/90 border border-neutral-700 text-neutral-300 hover:text-white hover:bg-indigo-600 transition-all opacity-0 group-hover:opacity-100 shadow-md"
-                      title="Sayfayı Büyüt ve İncele"
+                      title={copy.zoomInspectTitle}
                     >
                       <Eye className="w-3.5 h-3.5" />
                     </button>
@@ -389,7 +669,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
                   {/* Actions & Rotation Buttons */}
                   <div className="w-full mt-3 flex items-center justify-between gap-1">
                     <span className="text-xs font-semibold text-neutral-300">
-                      Sayfa {p.pageNumber}
+                      {copy.pageLabel(p.pageNumber)}
                     </span>
 
                     <div className="flex items-center gap-1">
@@ -397,7 +677,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
                         type="button"
                         onClick={() => handleRotateSinglePage(p.pageNumber, 'ccw')}
                         className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white transition-colors"
-                        title="Saat yönü tersine 90° döndür"
+                        title={copy.rotateSingleCcwTitle}
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                       </button>
@@ -405,7 +685,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
                         type="button"
                         onClick={() => handleRotateSinglePage(p.pageNumber, 'cw')}
                         className="p-1.5 rounded-lg bg-indigo-950 border border-indigo-800/80 hover:bg-indigo-900 text-indigo-300 transition-colors"
-                        title="Saat yönünde 90° döndür"
+                        title={copy.rotateSingleCwTitle}
                       >
                         <RotateCw className="w-3.5 h-3.5" />
                       </button>
@@ -426,7 +706,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
               className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors flex items-center gap-2 shadow-lg disabled:opacity-50"
             >
               <RotateCw className="w-4 h-4" />
-              <span>Döndürmeleri Uygula ve PDF Oluştur</span>
+              <span>{copy.applyButtonLabel}</span>
             </button>
           </div>
         </div>
@@ -437,7 +717,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
         <div className="p-6 rounded-2xl bg-indigo-950/30 border border-indigo-800/60 space-y-3">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-neutral-200">{progressStep}</span>
-            <span className="font-mono text-indigo-400 font-bold">%{progress}</span>
+            <span className="font-mono text-indigo-400 font-bold">{formatPercent(progress)}</span>
           </div>
           <div className="w-full bg-neutral-800 rounded-full h-2 overflow-hidden">
             <div
@@ -458,13 +738,13 @@ export const RotateView: React.FC<RotateViewProps> = ({
               </div>
               <div>
                 <h3 className="text-lg font-bold text-neutral-100 flex items-center gap-2">
-                  PDF Sayfaları Başarıyla Döndürüldü!
+                  {copy.resultTitle}
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800 text-xs font-semibold">
-                    Hazır
+                    {copy.readyBadge}
                   </span>
                 </h3>
                 <p className="text-xs text-neutral-400 mt-0.5">
-                  {result.totalPageCount} sayfalık PDF belgeniz yeni oryantasyonu ile kaydedildi.
+                  {copy.resultDescription(result.totalPageCount)}
                 </p>
               </div>
             </div>
@@ -477,7 +757,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
                   className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-950/70 border border-indigo-700 hover:bg-indigo-900/80 text-indigo-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-sm"
                 >
                   <HardDrive className="w-4 h-4 text-indigo-400" />
-                  <span>Drive'a Kaydet</span>
+                  <span>{copy.saveToDriveLabel}</span>
                 </button>
               )}
 
@@ -487,7 +767,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
                 className="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors flex items-center gap-1.5 shadow-md cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                <span>İndir ({result.formattedSize})</span>
+                <span>{copy.downloadLabel(result.formattedSize)}</span>
               </button>
             </div>
           </div>
@@ -496,9 +776,9 @@ export const RotateView: React.FC<RotateViewProps> = ({
           <div className="p-4 rounded-xl bg-neutral-900/60 border border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
               <label htmlFor="rotated-filename-input" className="text-xs font-semibold text-neutral-300">
-                Çıktı Dosyası Adı
+                {copy.outputFileNameLabel}
               </label>
-              <p className="text-[11px] text-neutral-500">İndirmeden önce dosya ismini güncelleyebilirsiniz.</p>
+              <p className="text-[11px] text-neutral-500">{copy.outputFileNameHint}</p>
             </div>
             <div className="flex items-center gap-2">
               <input
@@ -514,7 +794,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
                 className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 text-xs font-medium text-neutral-200 transition-colors flex items-center gap-1"
               >
                 <Download className="w-3.5 h-3.5" />
-                Kaydet
+                {copy.saveButtonLabel}
               </button>
             </div>
           </div>
@@ -528,7 +808,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
             >
               <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center">
                 <FileCheck2 className="w-10 h-10 text-emerald-500 mb-2" />
-                <p className="text-xs text-neutral-300">Döndürülmüş PDF belgeniz hazır.</p>
+                <p className="text-xs text-neutral-300">{copy.fallbackViewerMessage}</p>
                 <a
                   href={result.url}
                   target="_blank"
@@ -536,7 +816,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
                   className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-500 transition-colors"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
-                  Yeni Sekmede Aç
+                  {copy.openInNewTabLabel}
                 </a>
               </div>
             </object>
@@ -550,7 +830,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
               className="text-xs text-neutral-400 hover:text-neutral-200 transition-colors flex items-center gap-1.5"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Yeni Bir Dosya Döndür</span>
+              <span>{copy.rotateAnotherFileLabel}</span>
             </button>
           </div>
         </div>
@@ -564,10 +844,10 @@ export const RotateView: React.FC<RotateViewProps> = ({
             <div className="p-4 border-b border-neutral-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-neutral-100 text-sm">
-                  Sayfa {activeModalPage.pageNumber} Detaylı Önizleme
+                  {copy.modalPreviewTitle(activeModalPage.pageNumber)}
                 </span>
                 <span className="text-xs font-mono px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800">
-                  Açı: {activeModalPage.currentAngle}°
+                  {copy.modalAngleLabel(activeModalPage.currentAngle)}
                 </span>
               </div>
 
@@ -577,18 +857,18 @@ export const RotateView: React.FC<RotateViewProps> = ({
                   type="button"
                   onClick={() => setZoomLevel((z) => Math.max(0.75, z - 0.25))}
                   className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition-colors"
-                  title="Uzaklaştır"
+                  title={copy.zoomOutTitle}
                 >
                   <ZoomOut className="w-4 h-4" />
                 </button>
                 <span className="text-[11px] font-mono text-neutral-400 px-1">
-                  %{Math.round(zoomLevel * 100)}
+                  {formatPercent(Math.round(zoomLevel * 100))}
                 </span>
                 <button
                   type="button"
                   onClick={() => setZoomLevel((z) => Math.min(2.5, z + 0.25))}
                   className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition-colors"
-                  title="Yakınlaştır"
+                  title={copy.zoomInTitle}
                 >
                   <ZoomIn className="w-4 h-4" />
                 </button>
@@ -627,7 +907,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
               {activeModalPage.thumbnailUrl ? (
                 <img
                   src={activeModalPage.thumbnailUrl}
-                  alt={`Sayfa ${activeModalPage.pageNumber}`}
+                  alt={copy.pageLabel(activeModalPage.pageNumber)}
                   className="max-h-[65vh] object-contain rounded-lg shadow-2xl transition-transform duration-300"
                   style={{
                     transform: `scale(${zoomLevel}) rotate(${activeModalPage.currentAngle}deg)`,
@@ -636,7 +916,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
               ) : (
                 <div className="flex flex-col items-center justify-center text-neutral-400 text-xs">
                   <Loader2 className="w-8 h-8 text-indigo-400 animate-spin mb-2" />
-                  <span>Sayfa görüntüsü yükleniyor...</span>
+                  <span>{copy.loadingPageImage}</span>
                 </div>
               )}
             </div>
@@ -649,11 +929,11 @@ export const RotateView: React.FC<RotateViewProps> = ({
                 onClick={() => setPreviewingPageNumber((num) => (num && num > 1 ? num - 1 : num))}
                 className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 disabled:opacity-30 disabled:pointer-events-none transition-colors"
               >
-                ← Önceki Sayfa
+                {copy.prevPageLabel}
               </button>
 
               <span>
-                Sayfa {activeModalPage.pageNumber} / {pages.length}
+                {copy.pageOfTotal(activeModalPage.pageNumber, pages.length)}
               </span>
 
               <button
@@ -662,7 +942,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
                 onClick={() => setPreviewingPageNumber((num) => (num && num < pages.length ? num + 1 : num))}
                 className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 disabled:opacity-30 disabled:pointer-events-none transition-colors"
               >
-                Sonraki Sayfa →
+                {copy.nextPageLabel}
               </button>
             </div>
           </div>

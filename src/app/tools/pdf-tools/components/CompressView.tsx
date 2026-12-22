@@ -19,6 +19,8 @@ import { CompressedPDFResult, CompressionOptions } from '../types';
 import { compressPDF, formatFileSize } from '../utils/fileHelpers';
 import { PDFDropzone } from './PDFDropzone';
 import { addHistoryItem } from '../utils/historyDb';
+import { useLanguage } from '@/components/LanguageProvider';
+import type { Locale } from '@/lib/i18n';
 
 interface CompressItem {
   id: string;
@@ -41,12 +43,291 @@ interface CompressViewProps {
   initialFiles?: File[];
 }
 
+interface CompressMessages {
+  readyStep: string;
+  outputPrefix: string;
+  invalidFilesError: string;
+  addedFilesSuccess: (count: number) => string;
+  startingStep: string;
+  completedStep: string;
+  historyTitle: (fileName: string) => string;
+  formatPercent: (value: number) => string;
+  singleSuccess: (fileName: string, savingsPercentage: number) => string;
+  errorStep: string;
+  defaultError: string;
+  singleError: (fileName: string, message?: string) => string;
+  noPendingInfo: string;
+  batchCompletedSuccess: string;
+  listClearedInfo: string;
+  noDownloadableError: string;
+  downloadingAllSuccess: (count: number) => string;
+  headerTitle: string;
+  headerSubtitle: string;
+  multiFileBadge: string;
+  settingsTitle: string;
+  appliesToAll: string;
+  levelLowTitle: string;
+  levelLowDesc: string;
+  levelMediumTitle: string;
+  levelMediumDesc: string;
+  levelHighTitle: string;
+  levelHighDesc: string;
+  removeMetadataLabel: string;
+  filesListTitle: (count: number) => string;
+  completedBadge: (completed: number, total: number) => string;
+  filesListSubtitle: string;
+  compressAllBtn: (pendingCount: number) => string;
+  downloadAllBtn: (completedCount: number) => string;
+  clearBtn: string;
+  originalSizeLabel: string;
+  compressedSizeLabel: string;
+  totalSavingsLabel: string;
+  totalSavingsValue: (percentage: number, formattedSaved: string) => string;
+  itemSavingsBadge: (percentage: number) => string;
+  errorBadge: string;
+  originalLabel: string;
+  newLabel: string;
+  pagesCount: (count: number) => string;
+  compressBtn: string;
+  saveToDriveTitle: string;
+  downloadWithSizeBtn: (formattedSize: string) => string;
+  previewNewTabTitle: string;
+  retryBtn: string;
+  removeFromListTitle: string;
+  helperAnalyzing: string;
+  helperOptimizingStreams: string;
+  helperOptimizingPage: (current: number, total: number) => string;
+  helperCleaningMetadata: string;
+  helperSaving: string;
+  helperCompleted: string;
+}
+
+const COMPRESS_MESSAGES: Record<Locale, CompressMessages> = {
+  en: {
+    readyStep: 'Ready to compress',
+    outputPrefix: 'compressed',
+    invalidFilesError: 'Please select valid PDF files.',
+    addedFilesSuccess: (count) =>
+      `${count} ${count === 1 ? 'PDF' : 'PDFs'} added to the compression list.`,
+    startingStep: 'Starting...',
+    completedStep: 'Compression completed',
+    historyTitle: (fileName) => `Compress PDF (${fileName})`,
+    formatPercent: (value) => `${value}%`,
+    singleSuccess: (fileName, savingsPercentage) =>
+      `"${fileName}" compressed successfully! (${savingsPercentage}% saved)`,
+    errorStep: 'An error occurred',
+    defaultError: 'Compression failed.',
+    singleError: (fileName, message) =>
+      `Failed to compress "${fileName}": ${message || 'Unknown error'}`,
+    noPendingInfo: 'No pending files to compress.',
+    batchCompletedSuccess: 'Compression completed for all selected PDF files!',
+    listClearedInfo: 'Compression list cleared.',
+    noDownloadableError: 'No compressed files available to download.',
+    downloadingAllSuccess: (count) =>
+      `Downloading ${count} compressed ${count === 1 ? 'PDF' : 'PDFs'}...`,
+    headerTitle: 'Batch & Individual PDF Compression',
+    headerSubtitle:
+      'Select multiple PDF documents; compress each one individually or all together in one click to reduce file size.',
+    multiFileBadge: 'Multi-File Supported',
+    settingsTitle: 'Compression Level & Settings',
+    appliesToAll: 'Applies to all files',
+    levelLowTitle: 'Light Compression',
+    levelLowDesc: 'Maximum visual quality with basic stream optimization.',
+    levelMediumTitle: 'Balanced (Recommended)',
+    levelMediumDesc: 'Good size reduction balanced with full clarity.',
+    levelHighTitle: 'Strong Compression',
+    levelHighDesc: 'High savings with advanced stream and metadata cleanup.',
+    removeMetadataLabel: 'Remove metadata and hidden traces (reduces size and protects privacy)',
+    filesListTitle: (count) => `PDF Files to Compress (${count})`,
+    completedBadge: (completed, total) => `${completed}/${total} Completed`,
+    filesListSubtitle:
+      'Process each file individually or compress them all at once with the "Compress All" button.',
+    compressAllBtn: (pendingCount) => `Compress All (${pendingCount})`,
+    downloadAllBtn: (completedCount) => `Download All (${completedCount})`,
+    clearBtn: 'Clear',
+    originalSizeLabel: 'Original Size of Processed Files',
+    compressedSizeLabel: 'New (Compressed) Total Size',
+    totalSavingsLabel: 'Total Savings',
+    totalSavingsValue: (percentage, formattedSaved) => `${percentage}% (${formattedSaved} Saved)`,
+    itemSavingsBadge: (percentage) => `${percentage}% Saved`,
+    errorBadge: 'Error',
+    originalLabel: 'Original:',
+    newLabel: 'New:',
+    pagesCount: (count) => `(${count} ${count === 1 ? 'page' : 'pages'})`,
+    compressBtn: 'Compress',
+    saveToDriveTitle: 'Save to Google Drive',
+    downloadWithSizeBtn: (formattedSize) => `Download (${formattedSize})`,
+    previewNewTabTitle: 'Preview in new tab',
+    retryBtn: 'Retry',
+    removeFromListTitle: 'Remove from List',
+    helperAnalyzing: 'Analyzing original PDF structure...',
+    helperOptimizingStreams: 'Optimizing pages and object streams...',
+    helperOptimizingPage: (current, total) => `Optimizing page ${current}/${total}...`,
+    helperCleaningMetadata: 'Removing unnecessary metadata and trackers...',
+    helperSaving: 'Building and saving compressed PDF...',
+    helperCompleted: 'Compression complete!',
+  },
+  tr: {
+    readyStep: 'Sıkıştırmaya hazır',
+    outputPrefix: 'sikistirilmis',
+    invalidFilesError: 'Lütfen geçerli PDF dosyaları seçin.',
+    addedFilesSuccess: (count) => `${count} adet PDF sıkıştırma listesine eklendi.`,
+    startingStep: 'Başlatılıyor...',
+    completedStep: 'Sıkıştırma tamamlandı',
+    historyTitle: (fileName) => `PDF Sıkıştırma (${fileName})`,
+    formatPercent: (value) => `%${value}`,
+    singleSuccess: (fileName, savingsPercentage) =>
+      `"${fileName}" başarıyla sıkıştırıldı! (%${savingsPercentage} kazanç)`,
+    errorStep: 'Hata oluştu',
+    defaultError: 'Sıkıştırma başarısız oldu.',
+    singleError: (fileName, message) =>
+      `"${fileName}" sıkıştırılamadı: ${message || 'Bilinmeyen hata'}`,
+    noPendingInfo: 'Sıkıştırılacak yeni dosya bulunmuyor.',
+    batchCompletedSuccess: 'Tüm seçili PDF dosyalarının sıkıştırma işlemi tamamlandı!',
+    listClearedInfo: 'Sıkıştırma listesi temizlendi.',
+    noDownloadableError: 'İndirilecek sıkıştırılmış dosya bulunmuyor.',
+    downloadingAllSuccess: (count) => `${count} adet sıkıştırılmış PDF indiriliyor...`,
+    headerTitle: 'Toplu ve Ayrı Ayrı PDF Sıkıştırma',
+    headerSubtitle:
+      'Birden fazla PDF belgesi seçin; her birini bağımsız olarak veya tek tıkla topluca sıkıştırıp boyutunu küçültün.',
+    multiFileBadge: 'Çoklu Dosya Destekli',
+    settingsTitle: 'Sıkıştırma Seviyesi & Ayarları',
+    appliesToAll: 'Tüm dosyalara uygulanır',
+    levelLowTitle: 'Hafif Sıkıştırma',
+    levelLowDesc: 'Maksimum görsel kalitesi, temel akış optimizasyonu.',
+    levelMediumTitle: 'Dengeli (Önerilen)',
+    levelMediumDesc: 'İyi boyut tasarrufu ve tam netlik dengesi.',
+    levelHighTitle: 'Güçlü Sıkıştırma',
+    levelHighDesc: 'Gelişmiş akış ve meta veri temizliği ile yüksek tasarruf.',
+    removeMetadataLabel: 'Meta verileri ve gizli izleri temizle (Boyutu küçültür ve gizliliği korur)',
+    filesListTitle: (count) => `Sıkıştırılacak PDF Dosyaları (${count})`,
+    completedBadge: (completed, total) => `${completed}/${total} Tamamlandı`,
+    filesListSubtitle:
+      'Her dosyayı ayrı ayrı veya "Tümünü Sıkıştır" butonuyla topluca işleyebilirsiniz.',
+    compressAllBtn: (pendingCount) => `Tümünü Sıkıştır (${pendingCount})`,
+    downloadAllBtn: (completedCount) => `Tümünü İndir (${completedCount})`,
+    clearBtn: 'Temizle',
+    originalSizeLabel: 'İşlenen Dosyaların Orijinal Boyutu',
+    compressedSizeLabel: 'Yeni (Sıkıştırılmış) Toplam Boyut',
+    totalSavingsLabel: 'Toplam Tasarruf',
+    totalSavingsValue: (percentage, formattedSaved) => `%${percentage} (${formattedSaved} Kazanıldı)`,
+    itemSavingsBadge: (percentage) => `%${percentage} Tasarruf`,
+    errorBadge: 'Hata',
+    originalLabel: 'Orijinal:',
+    newLabel: 'Yeni:',
+    pagesCount: (count) => `(${count} sayfa)`,
+    compressBtn: 'Sıkıştır',
+    saveToDriveTitle: "Google Drive'a Kaydet",
+    downloadWithSizeBtn: (formattedSize) => `İndir (${formattedSize})`,
+    previewNewTabTitle: 'Yeni sekmede önizle',
+    retryBtn: 'Tekrar Dene',
+    removeFromListTitle: 'Listeden Kaldır',
+    helperAnalyzing: 'Orijinal PDF yapısı analiz ediliyor...',
+    helperOptimizingStreams: 'Sayfalar ve nesne akışları optimize ediliyor...',
+    helperOptimizingPage: (current, total) => `Sayfa ${current}/${total} optimize ediliyor...`,
+    helperCleaningMetadata: 'Gereksiz meta veriler ve izleyiciler temizleniyor...',
+    helperSaving: 'Sıkıştırılmış PDF derleniyor ve kaydediliyor...',
+    helperCompleted: 'Sıkıştırma tamamlandı!',
+  },
+  de: {
+    readyStep: 'Bereit zur Komprimierung',
+    outputPrefix: 'komprimiert',
+    invalidFilesError: 'Bitte wähle gültige PDF-Dateien aus.',
+    addedFilesSuccess: (count) =>
+      `${count} ${count === 1 ? 'PDF' : 'PDFs'} zur Komprimierungsliste hinzugefügt.`,
+    startingStep: 'Wird gestartet...',
+    completedStep: 'Komprimierung abgeschlossen',
+    historyTitle: (fileName) => `PDF komprimieren (${fileName})`,
+    formatPercent: (value) => `${value}%`,
+    singleSuccess: (fileName, savingsPercentage) =>
+      `„${fileName}“ erfolgreich komprimiert! (${savingsPercentage}% gespart)`,
+    errorStep: 'Ein Fehler ist aufgetreten',
+    defaultError: 'Komprimierung fehlgeschlagen.',
+    singleError: (fileName, message) =>
+      `„${fileName}“ konnte nicht komprimiert werden: ${message || 'Unbekannter Fehler'}`,
+    noPendingInfo: 'Keine ausstehenden Dateien zum Komprimieren vorhanden.',
+    batchCompletedSuccess: 'Komprimierung für alle ausgewählten PDF-Dateien abgeschlossen!',
+    listClearedInfo: 'Komprimierungsliste geleert.',
+    noDownloadableError: 'Keine komprimierten Dateien zum Herunterladen vorhanden.',
+    downloadingAllSuccess: (count) =>
+      `${count} komprimierte ${count === 1 ? 'PDF wird' : 'PDFs werden'} heruntergeladen...`,
+    headerTitle: 'Einzel- & Stapel-PDF-Komprimierung',
+    headerSubtitle:
+      'Wähle mehrere PDF-Dokumente aus und komprimiere sie einzeln oder mit einem Klick gesammelt, um die Dateigröße zu verringern.',
+    multiFileBadge: 'Mehrere Dateien unterstützt',
+    settingsTitle: 'Komprimierungsstufe & Einstellungen',
+    appliesToAll: 'Gilt für alle Dateien',
+    levelLowTitle: 'Leichte Komprimierung',
+    levelLowDesc: 'Maximale Bildqualität mit grundlegender Stream-Optimierung.',
+    levelMediumTitle: 'Ausgewogen (Empfohlen)',
+    levelMediumDesc: 'Gutes Gleichgewicht zwischen Größenersparnis und voller Schärfe.',
+    levelHighTitle: 'Starke Komprimierung',
+    levelHighDesc: 'Hohe Einsparung durch erweiterte Stream- und Metadatenbereinigung.',
+    removeMetadataLabel:
+      'Metadaten und verborgene Spuren entfernen (verringert die Größe und schützt die Privatsphäre)',
+    filesListTitle: (count) => `Zu komprimierende PDF-Dateien (${count})`,
+    completedBadge: (completed, total) => `${completed}/${total} Abgeschlossen`,
+    filesListSubtitle:
+      'Bearbeite jede Datei einzeln oder komprimiere alle gemeinsam über „Alle komprimieren“.',
+    compressAllBtn: (pendingCount) => `Alle komprimieren (${pendingCount})`,
+    downloadAllBtn: (completedCount) => `Alle herunterladen (${completedCount})`,
+    clearBtn: 'Leeren',
+    originalSizeLabel: 'Originalgröße der verarbeiteten Dateien',
+    compressedSizeLabel: 'Neue (komprimierte) Gesamtgröße',
+    totalSavingsLabel: 'Gesamtersparnis',
+    totalSavingsValue: (percentage, formattedSaved) => `${percentage}% (${formattedSaved} gespart)`,
+    itemSavingsBadge: (percentage) => `${percentage}% gespart`,
+    errorBadge: 'Fehler',
+    originalLabel: 'Original:',
+    newLabel: 'Neu:',
+    pagesCount: (count) => `(${count} ${count === 1 ? 'Seite' : 'Seiten'})`,
+    compressBtn: 'Komprimieren',
+    saveToDriveTitle: 'In Google Drive speichern',
+    downloadWithSizeBtn: (formattedSize) => `Herunterladen (${formattedSize})`,
+    previewNewTabTitle: 'In neuem Tab anzeigen',
+    retryBtn: 'Erneut versuchen',
+    removeFromListTitle: 'Aus Liste entfernen',
+    helperAnalyzing: 'Original-PDF-Struktur wird analysiert...',
+    helperOptimizingStreams: 'Seiten und Objektströme werden optimiert...',
+    helperOptimizingPage: (current, total) => `Seite ${current}/${total} wird optimiert...`,
+    helperCleaningMetadata: 'Unnötige Metadaten und Tracker werden entfernt...',
+    helperSaving: 'Komprimierte PDF wird erstellt und gespeichert...',
+    helperCompleted: 'Komprimierung abgeschlossen!',
+  },
+};
+
+function translateCompressStep(step: string, m: CompressMessages): string {
+  if (step === 'Orijinal PDF yapısı analiz ediliyor...') {
+    return m.helperAnalyzing;
+  }
+  if (step === 'Sayfalar ve nesne akışları optimize ediliyor...') {
+    return m.helperOptimizingStreams;
+  }
+  const pageMatch = step.match(/^Sayfa (\d+)\/(\d+) optimize ediliyor\.\.\.$/);
+  if (pageMatch) {
+    return m.helperOptimizingPage(Number(pageMatch[1]), Number(pageMatch[2]));
+  }
+  if (step === 'Gereksiz meta veriler ve izleyiciler temizleniyor...') {
+    return m.helperCleaningMetadata;
+  }
+  if (step === 'Sıkıştırılmış PDF derleniyor ve kaydediliyor...') {
+    return m.helperSaving;
+  }
+  if (step === 'Sıkıştırma tamamlandı!') {
+    return m.helperCompleted;
+  }
+  return step;
+}
+
 export const CompressView: React.FC<CompressViewProps> = ({
   onNotify,
   onOpenGoogleDrive,
   onSaveToDrive,
   initialFiles,
 }) => {
+  const { locale } = useLanguage();
+  const m = COMPRESS_MESSAGES[locale];
+
   const [items, setItems] = useState<CompressItem[]>([]);
   const [options, setOptions] = useState<CompressionOptions>({
     level: 'medium',
@@ -69,8 +350,8 @@ export const CompressView: React.FC<CompressViewProps> = ({
           formattedSize: formatFileSize(file.size),
           status: 'idle',
           progress: 0,
-          progressStep: 'Sıkıştırmaya hazır',
-          outputName: `sikistirilmis_${file.name}`,
+          progressStep: m.readyStep,
+          outputName: `${m.outputPrefix}_${file.name}`,
         }));
         setItems(newItems);
       }
@@ -86,7 +367,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
     );
 
     if (validFiles.length === 0) {
-      onNotify('error', 'Lütfen geçerli PDF dosyaları seçin.');
+      onNotify('error', m.invalidFilesError);
       return;
     }
 
@@ -98,12 +379,12 @@ export const CompressView: React.FC<CompressViewProps> = ({
       formattedSize: formatFileSize(file.size),
       status: 'idle',
       progress: 0,
-      progressStep: 'Sıkıştırmaya hazır',
-      outputName: `sikistirilmis_${file.name}`,
+      progressStep: m.readyStep,
+      outputName: `${m.outputPrefix}_${file.name}`,
     }));
 
     setItems((prev) => [...prev, ...newItems]);
-    onNotify('success', `${validFiles.length} adet PDF sıkıştırma listesine eklendi.`);
+    onNotify('success', m.addedFilesSuccess(validFiles.length));
   };
 
   // Compress a single item
@@ -115,7 +396,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
     setItems((prev) =>
       prev.map((i) =>
         i.id === itemId
-          ? { ...i, status: 'processing', progress: 10, progressStep: 'Başlatılıyor...' }
+          ? { ...i, status: 'processing', progress: 10, progressStep: m.startingStep }
           : i
       )
     );
@@ -139,7 +420,9 @@ export const CompressView: React.FC<CompressViewProps> = ({
         (prog, step) => {
           setItems((prev) =>
             prev.map((i) =>
-              i.id === itemId ? { ...i, progress: prog, progressStep: step } : i
+              i.id === itemId
+                ? { ...i, progress: prog, progressStep: translateCompressStep(step, m) }
+                : i
             )
           );
         }
@@ -152,7 +435,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
                 ...i,
                 status: 'completed',
                 progress: 100,
-                progressStep: 'Sıkıştırma tamamlandı',
+                progressStep: m.completedStep,
                 result,
               }
             : i
@@ -163,7 +446,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
       try {
         await addHistoryItem({
           category: 'compress',
-          title: `PDF Sıkıştırma (${result.fileName})`,
+          title: m.historyTitle(result.fileName),
           fileName: result.fileName,
           fileBlob: result.blob,
           fileSize: result.compressedSize,
@@ -171,15 +454,15 @@ export const CompressView: React.FC<CompressViewProps> = ({
           metadata: {
             originalSize: result.originalSize,
             formattedOriginalSize: result.originalFormattedSize,
-            compressionRatio: `%${result.savingsPercentage}`,
+            compressionRatio: m.formatPercent(result.savingsPercentage),
           },
           sourceFiles: [{ name: target.name, size: target.size, blob: target.file }],
         });
       } catch (histErr) {
-        console.error('Geçmişe kaydedilemedi:', histErr);
+        console.error('Failed to save to history:', histErr);
       }
 
-      onNotify('success', `"${target.name}" başarıyla sıkıştırıldı! (%${result.savingsPercentage} kazanç)`);
+      onNotify('success', m.singleSuccess(target.name, result.savingsPercentage));
     } catch (err: any) {
       setItems((prev) =>
         prev.map((i) =>
@@ -188,13 +471,13 @@ export const CompressView: React.FC<CompressViewProps> = ({
                 ...i,
                 status: 'error',
                 progress: 0,
-                progressStep: 'Hata oluştu',
-                error: err.message || 'Sıkıştırma başarısız oldu.',
+                progressStep: m.errorStep,
+                error: err?.message || m.defaultError,
               }
             : i
         )
       );
-      onNotify('error', `"${target.name}" sıkıştırılamadı: ${err.message}`);
+      onNotify('error', m.singleError(target.name, err?.message));
     }
   };
 
@@ -202,7 +485,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
   const handleCompressAll = async () => {
     const pendingItems = items.filter((i) => i.status !== 'completed' && i.status !== 'processing');
     if (pendingItems.length === 0) {
-      onNotify('info', 'Sıkıştırılacak yeni dosya bulunmuyor.');
+      onNotify('info', m.noPendingInfo);
       return;
     }
 
@@ -211,7 +494,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
       await compressSingleItem(item.id);
     }
     setIsBatchProcessing(false);
-    onNotify('success', 'Tüm seçili PDF dosyalarının sıkıştırma işlemi tamamlandı!');
+    onNotify('success', m.batchCompletedSuccess);
   };
 
   // Remove single item
@@ -231,7 +514,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
       if (i.result?.url) URL.revokeObjectURL(i.result.url);
     });
     setItems([]);
-    onNotify('info', 'Sıkıştırma listesi temizlendi.');
+    onNotify('info', m.listClearedInfo);
   };
 
   // Download single item
@@ -254,7 +537,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
   const handleDownloadAll = () => {
     const completed = items.filter((i) => i.status === 'completed' && i.result);
     if (completed.length === 0) {
-      onNotify('error', 'İndirilecek sıkıştırılmış dosya bulunmuyor.');
+      onNotify('error', m.noDownloadableError);
       return;
     }
 
@@ -264,7 +547,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
       }, index * 300);
     });
 
-    onNotify('success', `${completed.length} adet sıkıştırılmış PDF indiriliyor...`);
+    onNotify('success', m.downloadingAllSuccess(completed.length));
   };
 
   // Metrics calculation
@@ -290,15 +573,15 @@ export const CompressView: React.FC<CompressViewProps> = ({
         <div>
           <h2 className="text-base font-semibold text-neutral-100 flex items-center gap-2">
             <Minimize2 className="w-5 h-5 text-indigo-400" />
-            Toplu ve Ayrı Ayrı PDF Sıkıştırma
+            {m.headerTitle}
           </h2>
           <p className="text-xs text-neutral-400 mt-1">
-            Birden fazla PDF belgesi seçin; her birini bağımsız olarak veya tek tıkla topluca sıkıştırıp boyutunu küçültün.
+            {m.headerSubtitle}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <span className="px-3 py-1 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800 text-[11px] font-mono">
-            Çoklu Dosya Destekli
+            {m.multiFileBadge}
           </span>
         </div>
       </div>
@@ -326,9 +609,9 @@ export const CompressView: React.FC<CompressViewProps> = ({
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-semibold text-neutral-300 uppercase tracking-wider flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-indigo-400" />
-              Sıkıştırma Seviyesi &amp; Ayarları
+              {m.settingsTitle}
             </h3>
-            <span className="text-[11px] text-neutral-400">Tüm dosyalara uygulanır</span>
+            <span className="text-[11px] text-neutral-400">{m.appliesToAll}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -341,8 +624,8 @@ export const CompressView: React.FC<CompressViewProps> = ({
                   : 'bg-neutral-900 border-neutral-800 hover:border-neutral-700'
               }`}
             >
-              <div className="text-xs font-bold text-neutral-200">Hafif Sıkıştırma</div>
-              <div className="text-[11px] text-neutral-400 mt-1">Maksimum görsel kalitesi, temel akış optimizasyonu.</div>
+              <div className="text-xs font-bold text-neutral-200">{m.levelLowTitle}</div>
+              <div className="text-[11px] text-neutral-400 mt-1">{m.levelLowDesc}</div>
             </button>
 
             <button
@@ -354,8 +637,8 @@ export const CompressView: React.FC<CompressViewProps> = ({
                   : 'bg-neutral-900 border-neutral-800 hover:border-neutral-700'
               }`}
             >
-              <div className="text-xs font-bold text-neutral-200">Dengeli (Önerilen)</div>
-              <div className="text-[11px] text-neutral-400 mt-1">İyi boyut tasarrufu ve tam netlik dengesi.</div>
+              <div className="text-xs font-bold text-neutral-200">{m.levelMediumTitle}</div>
+              <div className="text-[11px] text-neutral-400 mt-1">{m.levelMediumDesc}</div>
             </button>
 
             <button
@@ -367,8 +650,8 @@ export const CompressView: React.FC<CompressViewProps> = ({
                   : 'bg-neutral-900 border-neutral-800 hover:border-neutral-700'
               }`}
             >
-              <div className="text-xs font-bold text-neutral-200">Güçlü Sıkıştırma</div>
-              <div className="text-[11px] text-neutral-400 mt-1">Gelişmiş akış ve meta veri temizliği ile yüksek tasarruf.</div>
+              <div className="text-xs font-bold text-neutral-200">{m.levelHighTitle}</div>
+              <div className="text-[11px] text-neutral-400 mt-1">{m.levelHighDesc}</div>
             </button>
           </div>
 
@@ -380,7 +663,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
                 onChange={(e) => setOptions((prev) => ({ ...prev, removeMetadata: e.target.checked }))}
                 className="rounded border-neutral-700 bg-neutral-800 text-indigo-600 focus:ring-0"
               />
-              <span>Meta verileri ve gizli izleri temizle (Boyutu küçültür ve gizliliği korur)</span>
+              <span>{m.removeMetadataLabel}</span>
             </label>
           </div>
         </div>
@@ -393,15 +676,15 @@ export const CompressView: React.FC<CompressViewProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-neutral-800">
             <div>
               <h3 className="text-sm font-semibold text-neutral-100 flex items-center gap-2">
-                Sıkıştırılacak PDF Dosyaları ({totalCount})
+                {m.filesListTitle(totalCount)}
                 {completedItems.length > 0 && (
                   <span className="px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800 text-xs font-mono">
-                    {completedItems.length}/{totalCount} Tamamlandı
+                    {m.completedBadge(completedItems.length, totalCount)}
                   </span>
                 )}
               </h3>
               <p className="text-xs text-neutral-400 mt-0.5">
-                Her dosyayı ayrı ayrı veya "Tümünü Sıkıştır" butonuyla topluca işleyebilirsiniz.
+                {m.filesListSubtitle}
               </p>
             </div>
 
@@ -415,7 +698,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
                   className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors flex items-center gap-2 shadow-lg disabled:opacity-50"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>Tümünü Sıkıştır ({pendingCount})</span>
+                  <span>{m.compressAllBtn(pendingCount)}</span>
                 </button>
               )}
 
@@ -427,7 +710,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
                   className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors flex items-center gap-1.5 shadow-md"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Tümünü İndir ({completedItems.length})</span>
+                  <span>{m.downloadAllBtn(completedItems.length)}</span>
                 </button>
               )}
 
@@ -439,7 +722,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
                 className="px-3 py-2 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-neutral-700 text-neutral-400 hover:text-rose-400 text-xs transition-colors flex items-center gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Temizle</span>
+                <span>{m.clearBtn}</span>
               </button>
             </div>
           </div>
@@ -448,18 +731,18 @@ export const CompressView: React.FC<CompressViewProps> = ({
           {completedItems.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-2xl bg-emerald-950/20 border border-emerald-800/50 animate-fadeIn">
               <div className="space-y-0.5">
-                <span className="text-[11px] text-neutral-400">İşlenen Dosyaların Orijinal Boyutu</span>
+                <span className="text-[11px] text-neutral-400">{m.originalSizeLabel}</span>
                 <p className="text-sm font-bold text-neutral-200">{formatFileSize(completedOriginalBytes)}</p>
               </div>
               <div className="space-y-0.5">
-                <span className="text-[11px] text-neutral-400">Yeni (Sıkıştırılmış) Toplam Boyut</span>
+                <span className="text-[11px] text-neutral-400">{m.compressedSizeLabel}</span>
                 <p className="text-sm font-bold text-emerald-400">{formatFileSize(totalCompressedBytes)}</p>
               </div>
               <div className="space-y-0.5">
-                <span className="text-[11px] text-neutral-400">Toplam Tasarruf</span>
+                <span className="text-[11px] text-neutral-400">{m.totalSavingsLabel}</span>
                 <p className="text-sm font-bold text-indigo-300 flex items-center gap-1">
                   <TrendingDown className="w-4 h-4 text-emerald-400" />
-                  %{totalSavingsPercentage} ({formatFileSize(totalSavingsBytes)} Kazanıldı)
+                  {m.totalSavingsValue(totalSavingsPercentage, formatFileSize(totalSavingsBytes))}
                 </p>
               </div>
             </div>
@@ -504,24 +787,24 @@ export const CompressView: React.FC<CompressViewProps> = ({
                         <p className="text-xs font-semibold text-neutral-200 truncate">{item.name}</p>
                         {item.status === 'completed' && item.result && (
                           <span className="px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px] font-bold">
-                            %{item.result.savingsPercentage} Tasarruf
+                            {m.itemSavingsBadge(item.result.savingsPercentage)}
                           </span>
                         )}
                         {item.status === 'error' && (
                           <span className="px-2 py-0.5 rounded-full bg-rose-950 text-rose-400 border border-rose-800 text-[10px]">
-                            Hata
+                            {m.errorBadge}
                           </span>
                         )}
                       </div>
 
                       {/* Size Stats */}
                       <div className="text-[11px] text-neutral-400 font-mono mt-0.5 flex items-center gap-2 flex-wrap">
-                        <span>Orijinal: <strong className="text-neutral-300">{item.formattedSize}</strong></span>
+                        <span>{m.originalLabel} <strong className="text-neutral-300">{item.formattedSize}</strong></span>
                         {item.result && (
                           <>
                             <ArrowRight className="w-3 h-3 text-neutral-500" />
-                            <span>Yeni: <strong className="text-emerald-400">{item.result.compressedFormattedSize}</strong></span>
-                            <span className="text-neutral-500">({item.result.totalPageCount} sayfa)</span>
+                            <span>{m.newLabel} <strong className="text-emerald-400">{item.result.compressedFormattedSize}</strong></span>
+                            <span className="text-neutral-500">{m.pagesCount(item.result.totalPageCount)}</span>
                           </>
                         )}
                       </div>
@@ -538,7 +821,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
                         className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shadow"
                       >
                         <Minimize2 className="w-3.5 h-3.5" />
-                        <span>Sıkıştır</span>
+                        <span>{m.compressBtn}</span>
                       </button>
                     )}
 
@@ -549,7 +832,8 @@ export const CompressView: React.FC<CompressViewProps> = ({
                             type="button"
                             onClick={() => onSaveToDrive(item.result!.blob, item.result!.fileName)}
                             className="px-2.5 py-1.5 rounded-lg bg-indigo-950/70 border border-indigo-700/80 hover:bg-indigo-900 text-indigo-300 text-xs font-medium transition-colors flex items-center gap-1 cursor-pointer"
-                            title="Google Drive'a Kaydet"
+                            title={m.saveToDriveTitle}
+                            aria-label={m.saveToDriveTitle}
                           >
                             <HardDrive className="w-3.5 h-3.5 text-indigo-400" />
                             <span className="hidden sm:inline">Drive</span>
@@ -562,7 +846,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
                           className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors flex items-center gap-1.5 shadow cursor-pointer"
                         >
                           <Download className="w-3.5 h-3.5" />
-                          <span>İndir ({item.result.compressedFormattedSize})</span>
+                          <span>{m.downloadWithSizeBtn(item.result.compressedFormattedSize)}</span>
                         </button>
 
                         <a
@@ -570,7 +854,8 @@ export const CompressView: React.FC<CompressViewProps> = ({
                           target="_blank"
                           rel="noreferrer"
                           className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white transition-colors"
-                          title="Yeni sekmede önizle"
+                          title={m.previewNewTabTitle}
+                          aria-label={m.previewNewTabTitle}
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                         </a>
@@ -585,7 +870,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
                         className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-semibold transition-colors flex items-center gap-1.5"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
-                        <span>Tekrar Dene</span>
+                        <span>{m.retryBtn}</span>
                       </button>
                     )}
 
@@ -594,7 +879,8 @@ export const CompressView: React.FC<CompressViewProps> = ({
                       onClick={() => handleRemoveItem(item.id)}
                       disabled={item.status === 'processing'}
                       className="p-1.5 rounded-lg bg-neutral-800/80 hover:bg-neutral-700 text-neutral-400 hover:text-rose-400 transition-colors"
-                      title="Listeden Kaldır"
+                      title={m.removeFromListTitle}
+                      aria-label={m.removeFromListTitle}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -606,7 +892,7 @@ export const CompressView: React.FC<CompressViewProps> = ({
                   <div className="mt-3 pt-2 border-t border-indigo-900/60 space-y-1.5">
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="text-indigo-300">{item.progressStep}</span>
-                      <span className="font-mono text-indigo-400 font-bold">%{item.progress}</span>
+                      <span className="font-mono text-indigo-400 font-bold">{m.formatPercent(item.progress)}</span>
                     </div>
                     <div className="w-full bg-neutral-800 rounded-full h-1.5 overflow-hidden">
                       <div

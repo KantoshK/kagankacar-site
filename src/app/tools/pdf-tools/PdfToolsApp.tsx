@@ -19,6 +19,8 @@ import {
   ImageIcon,
   History,
 } from 'lucide-react';
+import { useLanguage } from '@/components/LanguageProvider';
+import type { Locale } from '@/lib/i18n';
 import {
   PDFFileItem,
   ValidationConfig,
@@ -46,15 +48,320 @@ import { HistoryView } from './components/HistoryView';
 import './pdf-tools.css';
 
 const DEFAULT_CONFIG: ValidationConfig = {
-  maxSizeInMB: 0, // 0 = Sınırsız (Limitsiz dosya boyutu)
+  maxSizeInMB: 0, // 0 = Unlimited file size
   allowedMimeTypes: ['application/pdf'],
   allowedExtensions: ['.pdf'],
-  maxFiles: 0, // 0 = Sınırsız dosya adedi
+  maxFiles: 0, // 0 = Unlimited file count
   allowMultiple: true,
   verifyPdfHeader: true,
 };
 
+const COPY: Record<
+  Locale,
+  {
+    headerTitle: string;
+    headerBadge: string;
+    headerSubtitle: string;
+    browserOnlyBadge: string;
+    tabs: {
+      merge: string;
+      split: string;
+      compress: string;
+      rotate: string;
+      imageToPdf: string;
+      history: string;
+    };
+    close: string;
+    dropzoneAriaLabel: string;
+    mergingHeading: string;
+    formatPercent: (progress: number) => string;
+    queueHeading: (total: number) => string;
+    validBadge: (count: number) => string;
+    invalidBadge: (count: number) => string;
+    queueDescription: string;
+    mergeCta: (count: number) => string;
+    sortByNameTitle: string;
+    sortByNameLabel: string;
+    reverseOrderTitle: string;
+    reverseOrderLabel: string;
+    clearLabel: string;
+    metrics: {
+      totalFileSize: string;
+      totalPageCount: string;
+      estimatedPages: (count: number) => string;
+      validationStatus: string;
+      validRatio: (valid: number, total: number) => string;
+      outputFormat: string;
+      singlePdfDocument: string;
+    };
+    mergeCtaBottom: (count: number) => string;
+    howItWorksTitle: string;
+    howItWorksStep1: string;
+    howItWorksStep2Before: string;
+    howItWorksStep2After: string;
+    howItWorksStep3Before: string;
+    howItWorksStep3Highlight: string;
+    howItWorksStep3After: string;
+    howItWorksStep4Before: string;
+    howItWorksStep4Highlight: string;
+    howItWorksStep4After: string;
+    footer: string;
+    defaultMergedFileName: string;
+    notifications: {
+      mixedValidInvalid: (valid: number, invalid: number) => string;
+      allInvalid: (invalid: number) => string;
+      allValid: (valid: number) => string;
+      listCleared: string;
+      orderReversed: string;
+      sortedAlphabetically: string;
+      needTwoValidFiles: string;
+      readingPdfFiles: string;
+      historyMergeTitle: (fileName: string) => string;
+      historyMergeNote: (count: number) => string;
+      mergeSuccess: string;
+      unknownError: string;
+      mergeError: (msg: string) => string;
+      loadedSourcesToMerge: (fileName: string, count: number) => string;
+      loadedSingleToMerge: (fileName: string) => string;
+      openedInSplit: (fileName: string) => string;
+      openedInCompress: (fileName: string) => string;
+      openedInRotate: (fileName: string) => string;
+      loadedImagesToPdf: (fileName: string) => string;
+    };
+  }
+> = {
+  en: {
+    headerTitle: 'PDF Tools & Editor',
+    headerBadge: 'Unlimited / Local',
+    headerSubtitle: 'Merge, Split, Compress, Rotate Pages, and Image to PDF',
+    browserOnlyBadge: '100% Processed in Browser',
+    tabs: {
+      merge: 'Merge PDF',
+      split: 'Split PDF',
+      compress: 'Compress PDF',
+      rotate: 'Rotate Pages',
+      imageToPdf: 'Image to PDF',
+      history: 'History',
+    },
+    close: 'Close',
+    dropzoneAriaLabel: 'Upload PDF File',
+    mergingHeading: 'Merging PDF Pages...',
+    formatPercent: (progress) => `${progress}%`,
+    queueHeading: (total) => `PDF Queue to Merge (${total})`,
+    validBadge: (count) => `${count} valid`,
+    invalidBadge: (count) => `${count} invalid`,
+    queueDescription: 'Files will be merged sequentially from top to bottom. Click the arrows to reorder them.',
+    mergeCta: (count) => `Merge PDFs in Order (${count})`,
+    sortByNameTitle: 'Sort alphabetically by name',
+    sortByNameLabel: 'A-Z',
+    reverseOrderTitle: 'Reverse order',
+    reverseOrderLabel: 'Reverse',
+    clearLabel: 'Clear',
+    metrics: {
+      totalFileSize: 'Total File Size',
+      totalPageCount: 'Total Page Count',
+      estimatedPages: (count) => `${count} ${count === 1 ? 'Page' : 'Pages'} (Estimated)`,
+      validationStatus: 'Validation Status',
+      validRatio: (valid, total) => `${valid}/${total} Valid`,
+      outputFormat: 'Output Format',
+      singlePdfDocument: 'Single .PDF Document',
+    },
+    mergeCtaBottom: (count) => `Merge ${count} PDFs in Order`,
+    howItWorksTitle: 'How Does PDF Merging Work?',
+    howItWorksStep1: 'Drag and drop the PDF documents you want to merge or select them from your device.',
+    howItWorksStep2Before: 'The ',
+    howItWorksStep2After: ' order numbers shown in the list determine the page merging sequence.',
+    howItWorksStep3Before: 'Use the up / down arrows to reorder files, or use the ',
+    howItWorksStep3Highlight: 'A-Z / Reverse',
+    howItWorksStep3After: ' buttons.',
+    howItWorksStep4Before: 'When you click ',
+    howItWorksStep4Highlight: '"Merge PDFs in Order"',
+    howItWorksStep4After: ', all pages are compiled into a single PDF in your browser for immediate download.',
+    footer: 'Local PDF Tools (Merge, Split, Compress, Rotate & Image to PDF) • Unlimited & Private in Browser',
+    defaultMergedFileName: 'merged-document.pdf',
+    notifications: {
+      mixedValidInvalid: (valid, invalid) =>
+        `${valid} valid ${valid === 1 ? 'PDF' : 'PDFs'} added; ${invalid} ${invalid === 1 ? 'file' : 'files'} failed validation.`,
+      allInvalid: (invalid) =>
+        `${invalid} ${invalid === 1 ? 'file' : 'files'} failed validation checks.`,
+      allValid: (valid) =>
+        `${valid} ${valid === 1 ? 'PDF' : 'PDFs'} successfully added to the queue.`,
+      listCleared: 'PDF list cleared.',
+      orderReversed: 'Order reversed.',
+      sortedAlphabetically: 'Files sorted alphabetically.',
+      needTwoValidFiles: 'You must upload at least 2 valid PDF files to merge.',
+      readingPdfFiles: 'Reading PDF files...',
+      historyMergeTitle: (fileName) => `Merge PDF (${fileName})`,
+      historyMergeNote: (count) => `${count} PDFs merged`,
+      mergeSuccess: 'All PDF pages were successfully merged in order!',
+      unknownError: 'Unknown error',
+      mergeError: (msg) => `Merge error: ${msg}`,
+      loadedSourcesToMerge: (fileName, count) =>
+        `Loaded ${count} source ${count === 1 ? 'file' : 'files'} from "${fileName}" into the Merge queue.`,
+      loadedSingleToMerge: (fileName) => `Loaded "${fileName}" into the Merge queue.`,
+      openedInSplit: (fileName) => `Opened "${fileName}" in the Split tool.`,
+      openedInCompress: (fileName) => `Opened "${fileName}" in the Compress tool.`,
+      openedInRotate: (fileName) => `Opened "${fileName}" in the Rotate Pages tool.`,
+      loadedImagesToPdf: (fileName) =>
+        `Loaded source images from "${fileName}" into the Image to PDF tool.`,
+    },
+  },
+  tr: {
+    headerTitle: 'PDF Araçları & Düzenleyici',
+    headerBadge: 'Sınırsız / Yerel',
+    headerSubtitle: 'Birleştirme, Bölme, Sıkıştırma, Sayfa Döndürme ve Fotoğraftan PDF',
+    browserOnlyBadge: '%100 Tarayıcıda İşlenir',
+    tabs: {
+      merge: 'PDF Birleştirme',
+      split: 'PDF Bölme (Split)',
+      compress: 'PDF Sıkıştırma',
+      rotate: 'Sayfa Döndürme',
+      imageToPdf: 'Fotoğraftan PDF',
+      history: 'Geçmiş',
+    },
+    close: 'Kapat',
+    dropzoneAriaLabel: 'PDF Dosyası Yükleme',
+    mergingHeading: 'PDF Sayfaları Birleştiriliyor...',
+    formatPercent: (progress) => `%${progress}`,
+    queueHeading: (total) => `Birleştirilecek PDF Listesi (${total})`,
+    validBadge: (count) => `${count} geçerli`,
+    invalidBadge: (count) => `${count} geçersiz`,
+    queueDescription: 'Dosyalar yukarıdan aşağıya doğru sıralı olarak birleştirilecektir. Sıralamayı değiştirmek için oklara tıklayabilirsiniz.',
+    mergeCta: (count) => `PDF'leri Sıralı Birleştir (${count})`,
+    sortByNameTitle: 'Ada göre alfabetik sırala',
+    sortByNameLabel: 'A-Z',
+    reverseOrderTitle: 'Sırayı tersine çevir',
+    reverseOrderLabel: 'Ters Çevir',
+    clearLabel: 'Temizle',
+    metrics: {
+      totalFileSize: 'Toplam Dosya Hacmi',
+      totalPageCount: 'Toplam Sayfa Sayısı',
+      estimatedPages: (count) => `${count} Sayfa (Tahmini)`,
+      validationStatus: 'Doğrulama Durumu',
+      validRatio: (valid, total) => `${valid}/${total} Geçerli`,
+      outputFormat: 'Çıktı Formatı',
+      singlePdfDocument: 'Tekil .PDF Belgesi',
+    },
+    mergeCtaBottom: (count) => `Sıralı Olarak ${count} PDF'i Birleştir`,
+    howItWorksTitle: 'PDF Birleştirme Nasıl Çalışır?',
+    howItWorksStep1: 'Birleştirmek istediğiniz PDF belgelerini sürükleyip bırakın veya cihazınızdan seçin.',
+    howItWorksStep2Before: 'Listede görünen ',
+    howItWorksStep2After: ' sıra numaraları sayfaların birleşme sırasını belirler.',
+    howItWorksStep3Before: 'Yukarı / Aşağı oklarıyla dosyaların yerini değiştirebilir veya ',
+    howItWorksStep3Highlight: 'A-Z / Ters Çevir',
+    howItWorksStep3After: ' butonlarını kullanabilirsiniz.',
+    howItWorksStep4Before: '',
+    howItWorksStep4Highlight: '"PDF\'leri Sıralı Birleştir"',
+    howItWorksStep4After: ' butonuna tıkladığınızda tüm sayfalar tek bir PDF olarak tarayıcınızda derlenir ve hemen indirebilirsiniz.',
+    footer: 'Yerel PDF Araçları (Birleştirme, Bölme, Sıkıştırma, Döndürme & Fotoğraftan PDF) • Sınırsız & Tarayıcıda Güvenli',
+    defaultMergedFileName: 'birlestirilmis-dokuman.pdf',
+    notifications: {
+      mixedValidInvalid: (valid, invalid) =>
+        `${valid} geçerli PDF eklendi; ${invalid} dosya doğrulanamadı.`,
+      allInvalid: (invalid) => `${invalid} dosya doğrulama testlerini geçemedi.`,
+      allValid: (valid) => `${valid} adet PDF başarıyla sıraya eklendi.`,
+      listCleared: 'PDF listesi temizlendi.',
+      orderReversed: 'Sıralama tersine çevrildi.',
+      sortedAlphabetically: 'Dosyalar alfabetik olarak sıralandı.',
+      needTwoValidFiles: 'Birleştirme yapabilmek için en az 2 geçerli PDF dosyası yüklemelisiniz.',
+      readingPdfFiles: 'PDF dosyaları okunuyor...',
+      historyMergeTitle: (fileName) => `PDF Birleştirme (${fileName})`,
+      historyMergeNote: (count) => `${count} PDF birleştirildi`,
+      mergeSuccess: 'Tüm PDF sayfaları başarıyla sıralı olarak birleştirildi!',
+      unknownError: 'Bilinmeyen hata',
+      mergeError: (msg) => `Birleştirme hatası: ${msg}`,
+      loadedSourcesToMerge: (fileName, count) =>
+        `"${fileName}" işlemindeki ${count} kaynak dosya Birleştirme sırasına yüklendi.`,
+      loadedSingleToMerge: (fileName) => `"${fileName}" Birleştirme sırasına yüklendi.`,
+      openedInSplit: (fileName) => `"${fileName}" Bölme aracında açıldı.`,
+      openedInCompress: (fileName) => `"${fileName}" Sıkıştırma aracında açıldı.`,
+      openedInRotate: (fileName) => `"${fileName}" Sayfa Döndürme aracında açıldı.`,
+      loadedImagesToPdf: (fileName) =>
+        `"${fileName}" kaynak görselleri Fotoğraftan PDF aracına yüklendi.`,
+    },
+  },
+  de: {
+    headerTitle: 'PDF-Werkzeuge & Editor',
+    headerBadge: 'Unbegrenzt / Lokal',
+    headerSubtitle: 'Zusammenführen, Aufteilen, Komprimieren, Seiten drehen und Bild zu PDF',
+    browserOnlyBadge: '100 % lokal im Browser',
+    tabs: {
+      merge: 'PDF zusammenführen',
+      split: 'PDF aufteilen',
+      compress: 'PDF komprimieren',
+      rotate: 'Seiten drehen',
+      imageToPdf: 'Bild zu PDF',
+      history: 'Verlauf',
+    },
+    close: 'Schließen',
+    dropzoneAriaLabel: 'PDF-Datei hochladen',
+    mergingHeading: 'PDF-Seiten werden zusammengeführt...',
+    formatPercent: (progress) => `${progress}%`,
+    queueHeading: (total) => `PDF-Liste zum Zusammenführen (${total})`,
+    validBadge: (count) => `${count} gültig`,
+    invalidBadge: (count) => `${count} ungültig`,
+    queueDescription: 'Dateien werden der Reihe nach von oben nach unten zusammengeführt. Klicken Sie auf die Pfeile, um die Reihenfolge zu ändern.',
+    mergeCta: (count) => `PDFs der Reihe nach zusammenführen (${count})`,
+    sortByNameTitle: 'Alphabetisch nach Name sortieren',
+    sortByNameLabel: 'A-Z',
+    reverseOrderTitle: 'Reihenfolge umkehren',
+    reverseOrderLabel: 'Umkehren',
+    clearLabel: 'Leeren',
+    metrics: {
+      totalFileSize: 'Gesamtdateigröße',
+      totalPageCount: 'Gesamtseitenzahl',
+      estimatedPages: (count) => `${count} ${count === 1 ? 'Seite' : 'Seiten'} (Geschätzt)`,
+      validationStatus: 'Validierungsstatus',
+      validRatio: (valid, total) => `${valid}/${total} Gültig`,
+      outputFormat: 'Ausgabeformat',
+      singlePdfDocument: 'Einzelnes .PDF-Dokument',
+    },
+    mergeCtaBottom: (count) => `${count} PDFs der Reihe nach zusammenführen`,
+    howItWorksTitle: 'Wie funktioniert das Zusammenführen von PDFs?',
+    howItWorksStep1: 'Ziehen Sie die PDF-Dokumente, die Sie zusammenführen möchten, hierher oder wählen Sie sie von Ihrem Gerät aus.',
+    howItWorksStep2Before: 'Die in der Liste angezeigten Positionsnummern ',
+    howItWorksStep2After: ' bestimmen die Reihenfolge der Seiten beim Zusammenführen.',
+    howItWorksStep3Before: 'Mit den Auf-/Ab-Pfeilen können Sie die Dateien neu anordnen oder die Schaltflächen ',
+    howItWorksStep3Highlight: 'A-Z / Umkehren',
+    howItWorksStep3After: ' verwenden.',
+    howItWorksStep4Before: 'Wenn Sie auf ',
+    howItWorksStep4Highlight: '„PDFs der Reihe nach zusammenführen“',
+    howItWorksStep4After: ' klicken, werden alle Seiten direkt in Ihrem Browser zu einem einzigen PDF zusammengefügt und können sofort heruntergeladen werden.',
+    footer: 'Lokale PDF-Werkzeuge (Zusammenführen, Aufteilen, Komprimieren, Drehen & Bild zu PDF) • Unbegrenzt & Sicher im Browser',
+    defaultMergedFileName: 'zusammengefuegt.pdf',
+    notifications: {
+      mixedValidInvalid: (valid, invalid) =>
+        `${valid} gültige ${valid === 1 ? 'PDF-Datei' : 'PDF-Dateien'} hinzugefügt; ${invalid} ${invalid === 1 ? 'Datei' : 'Dateien'} fehlgeschlagen.`,
+      allInvalid: (invalid) =>
+        `${invalid} ${invalid === 1 ? 'Datei hat' : 'Dateien haben'} die Validierungsprüfung nicht bestanden.`,
+      allValid: (valid) =>
+        `${valid} ${valid === 1 ? 'PDF' : 'PDFs'} erfolgreich zur Warteschlange hinzugefügt.`,
+      listCleared: 'PDF-Liste geleert.',
+      orderReversed: 'Reihenfolge umgekehrt.',
+      sortedAlphabetically: 'Dateien alphabetisch sortiert.',
+      needTwoValidFiles: 'Zum Zusammenführen müssen mindestens 2 gültige PDF-Dateien hochgeladen werden.',
+      readingPdfFiles: 'PDF-Dateien werden gelesen...',
+      historyMergeTitle: (fileName) => `PDF zusammenführen (${fileName})`,
+      historyMergeNote: (count) => `${count} PDFs zusammengeführt`,
+      mergeSuccess: 'Alle PDF-Seiten wurden erfolgreich der Reihe nach zusammengeführt!',
+      unknownError: 'Unbekannter Fehler',
+      mergeError: (msg) => `Fehler beim Zusammenführen: ${msg}`,
+      loadedSourcesToMerge: (fileName, count) =>
+        `${count} ${count === 1 ? 'Quelldatei' : 'Quelldateien'} aus "${fileName}" in die Zusammenführen-Warteschlange geladen.`,
+      loadedSingleToMerge: (fileName) => `"${fileName}" in die Zusammenführen-Warteschlange geladen.`,
+      openedInSplit: (fileName) => `"${fileName}" im Aufteilen-Werkzeug geöffnet.`,
+      openedInCompress: (fileName) => `"${fileName}" im Komprimieren-Werkzeug geöffnet.`,
+      openedInRotate: (fileName) => `"${fileName}" im Seiten-drehen-Werkzeug geöffnet.`,
+      loadedImagesToPdf: (fileName) =>
+        `Quellbilder aus "${fileName}" im Bild-zu-PDF-Werkzeug geladen.`,
+    },
+  },
+};
+
 export default function PdfToolsApp() {
+  const { locale } = useLanguage();
+  const copy = COPY[locale];
+
   const [activeTab, setActiveTab] = useState<AppTab>('merge');
   const [config, setConfig] = useState<ValidationConfig>(DEFAULT_CONFIG);
   const [files, setFiles] = useState<PDFFileItem[]>([]);
@@ -113,18 +420,18 @@ export default function PdfToolsApp() {
       if (invalidCount > 0 && validCount > 0) {
         showNotification(
           'info',
-          `${validCount} geçerli PDF eklendi; ${invalidCount} dosya doğrulanamadı.`
+          copy.notifications.mixedValidInvalid(validCount, invalidCount)
         );
       } else if (invalidCount > 0) {
-        showNotification('error', `${invalidCount} dosya doğrulama testlerini geçemedi.`);
+        showNotification('error', copy.notifications.allInvalid(invalidCount));
       } else {
         showNotification(
           'success',
-          `${validCount} adet PDF başarıyla sıraya eklendi.`
+          copy.notifications.allValid(validCount)
         );
       }
     },
-    [config, files, showNotification]
+    [config, files, showNotification, copy]
   );
 
   // Remove single file
@@ -145,7 +452,7 @@ export default function PdfToolsApp() {
     });
     setFiles([]);
     setMergedResult(null);
-    showNotification('info', 'PDF listesi temizlendi.');
+    showNotification('info', copy.notifications.listCleared);
   };
 
   // Move item up in the list
@@ -175,7 +482,7 @@ export default function PdfToolsApp() {
   // Invert order
   const handleReverseOrder = () => {
     setFiles((prev) => [...prev].reverse());
-    showNotification('info', 'Sıralama tersine çevrildi.');
+    showNotification('info', copy.notifications.orderReversed);
   };
 
   // Sort alphabetically by filename
@@ -183,25 +490,25 @@ export default function PdfToolsApp() {
     setFiles((prev) =>
       [...prev].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
     );
-    showNotification('info', 'Dosyalar alfabetik olarak sıralandı.');
+    showNotification('info', copy.notifications.sortedAlphabetically);
   };
 
   // Perform Merge using pdf-lib
   const handleMergePDFs = async () => {
     const validFiles = files.filter((f) => f.isValid);
     if (validFiles.length < 2) {
-      showNotification('error', 'Birleştirme yapabilmek için en az 2 geçerli PDF dosyası yüklemelisiniz.');
+      showNotification('error', copy.notifications.needTwoValidFiles);
       return;
     }
 
     try {
       setIsMerging(true);
       setMergeProgress(10);
-      setMergeStepText('PDF dosyaları okunuyor...');
+      setMergeStepText(copy.notifications.readingPdfFiles);
 
       const result = await mergePDFs(
         validFiles,
-        'birlestirilmis-dokuman.pdf',
+        copy.defaultMergedFileName,
         (prog, stepText) => {
           setMergeProgress(prog);
           setMergeStepText(stepText);
@@ -217,14 +524,14 @@ export default function PdfToolsApp() {
       try {
         await addHistoryItem({
           category: 'merge',
-          title: `PDF Birleştirme (${result.fileName})`,
+          title: copy.notifications.historyMergeTitle(result.fileName),
           fileName: result.fileName,
           fileBlob: result.blob,
           fileSize: result.totalSize,
           formattedSize: result.formattedSize,
           pageCount: result.totalPageCount,
           metadata: {
-            notes: `${validFiles.length} PDF birleştirildi`,
+            notes: copy.notifications.historyMergeNote(validFiles.length),
           },
           sourceFiles: validFiles.map((f) => ({
             name: f.name,
@@ -234,13 +541,13 @@ export default function PdfToolsApp() {
           })),
         });
       } catch (histErr) {
-        console.error('Geçmişe kaydedilemedi:', histErr);
+        console.error('Failed to save history:', histErr);
       }
 
-      showNotification('success', 'Tüm PDF sayfaları başarıyla sıralı olarak birleştirildi!');
+      showNotification('success', copy.notifications.mergeSuccess);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Bilinmeyen hata';
-      showNotification('error', `Birleştirme hatası: ${msg}`);
+      const msg = err instanceof Error ? err.message : copy.notifications.unknownError;
+      showNotification('error', copy.notifications.mergeError(msg));
     } finally {
       setIsMerging(false);
     }
@@ -282,7 +589,7 @@ export default function PdfToolsApp() {
           }
           setFiles(newItems);
           setActiveTab('merge');
-          showNotification('info', `"${fileName}" işlemindeki ${reconstructed.length} kaynak dosya Birleştirme sırasına yüklendi.`);
+          showNotification('info', copy.notifications.loadedSourcesToMerge(fileName, reconstructed.length));
           return;
         }
       }
@@ -291,22 +598,22 @@ export default function PdfToolsApp() {
       const item = createPDFFileItem(single, validation);
       setFiles([item]);
       setActiveTab('merge');
-      showNotification('info', `"${fileName}" Birleştirme sırasına yüklendi.`);
+      showNotification('info', copy.notifications.loadedSingleToMerge(fileName));
     } else if (targetTab === 'split') {
       const file = new File([fileBlob], fileName, { type: 'application/pdf' });
       setInitialSplitFile(file);
       setActiveTab('split');
-      showNotification('info', `"${fileName}" Bölme aracında açıldı.`);
+      showNotification('info', copy.notifications.openedInSplit(fileName));
     } else if (targetTab === 'compress') {
       const file = new File([fileBlob], fileName, { type: 'application/pdf' });
       setInitialCompressFiles([file]);
       setActiveTab('compress');
-      showNotification('info', `"${fileName}" Sıkıştırma aracında açıldı.`);
+      showNotification('info', copy.notifications.openedInCompress(fileName));
     } else if (targetTab === 'rotate') {
       const file = new File([fileBlob], fileName, { type: 'application/pdf' });
       setInitialRotateFile(file);
       setActiveTab('rotate');
-      showNotification('info', `"${fileName}" Sayfa Döndürme aracında açıldı.`);
+      showNotification('info', copy.notifications.openedInRotate(fileName));
     } else if (targetTab === 'image_to_pdf') {
       if (sourceFiles && sourceFiles.length > 0) {
         const imgFiles: File[] = [];
@@ -318,7 +625,7 @@ export default function PdfToolsApp() {
         if (imgFiles.length > 0) {
           setInitialImageFiles(imgFiles);
           setActiveTab('image_to_pdf');
-          showNotification('info', `"${fileName}" kaynak görselleri Fotoğraftan PDF aracına yüklendi.`);
+          showNotification('info', copy.notifications.loadedImagesToPdf(fileName));
           return;
         }
       }
@@ -359,13 +666,13 @@ export default function PdfToolsApp() {
               </div>
               <div>
                 <h2 className="text-sm font-semibold tracking-tight text-neutral-100 flex flex-wrap items-center gap-2">
-                  PDF Araçları &amp; Düzenleyici
+                  {copy.headerTitle}
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-800 font-mono">
-                    Sınırsız / Yerel
+                    {copy.headerBadge}
                   </span>
                 </h2>
                 <p className="text-[11px] text-neutral-400">
-                  Birleştirme, Bölme, Sıkıştırma, Sayfa Döndürme ve Fotoğraftan PDF
+                  {copy.headerSubtitle}
                 </p>
               </div>
             </div>
@@ -373,7 +680,7 @@ export default function PdfToolsApp() {
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/70 border border-emerald-800 text-[11px] font-mono text-emerald-300">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                %100 Tarayıcıda İşlenir
+                {copy.browserOnlyBadge}
               </span>
             </div>
           </div>
@@ -392,7 +699,7 @@ export default function PdfToolsApp() {
                 }`}
               >
                 <Combine className="w-4 h-4" />
-                <span>PDF Birleştirme</span>
+                <span>{copy.tabs.merge}</span>
               </button>
 
               <button
@@ -406,7 +713,7 @@ export default function PdfToolsApp() {
                 }`}
               >
                 <Scissors className="w-4 h-4" />
-                <span>PDF Bölme (Split)</span>
+                <span>{copy.tabs.split}</span>
               </button>
 
               <button
@@ -420,7 +727,7 @@ export default function PdfToolsApp() {
                 }`}
               >
                 <Minimize2 className="w-4 h-4" />
-                <span>PDF Sıkıştırma</span>
+                <span>{copy.tabs.compress}</span>
               </button>
 
               <button
@@ -434,7 +741,7 @@ export default function PdfToolsApp() {
                 }`}
               >
                 <RotateCw className="w-4 h-4" />
-                <span>Sayfa Döndürme</span>
+                <span>{copy.tabs.rotate}</span>
               </button>
 
               <button
@@ -448,7 +755,7 @@ export default function PdfToolsApp() {
                 }`}
               >
                 <ImageIcon className="w-4 h-4" />
-                <span>Fotoğraftan PDF</span>
+                <span>{copy.tabs.imageToPdf}</span>
               </button>
 
               <button
@@ -462,7 +769,7 @@ export default function PdfToolsApp() {
                 }`}
               >
                 <History className="w-4 h-4 text-amber-400" />
-                <span>Geçmiş</span>
+                <span>{copy.tabs.history}</span>
               </button>
             </div>
           </div>
@@ -500,7 +807,7 @@ export default function PdfToolsApp() {
                 onClick={() => setNotification(null)}
                 className="text-neutral-400 hover:text-neutral-200 ml-3 text-xs"
               >
-                Kapat
+                {copy.close}
               </button>
             </div>
           )}
@@ -542,7 +849,7 @@ export default function PdfToolsApp() {
               />
 
               {/* Drag-and-Drop Area */}
-              <section id="dropzone-section" aria-label="PDF Dosyası Yükleme">
+              <section id="dropzone-section" aria-label={copy.dropzoneAriaLabel}>
                 <PDFDropzone
                   onFilesSelected={handleFilesSelected}
                   config={config}
@@ -561,13 +868,13 @@ export default function PdfToolsApp() {
                       <RotateCw className="w-5 h-5 text-indigo-400 animate-spin" />
                       <div>
                         <h3 className="text-sm font-semibold text-neutral-100">
-                          PDF Sayfaları Birleştiriliyor...
+                          {copy.mergingHeading}
                         </h3>
                         <p className="text-xs text-indigo-300 font-mono mt-0.5">{mergeStepText}</p>
                       </div>
                     </div>
                     <span className="text-sm font-bold text-indigo-400 font-mono">
-                      %{mergeProgress}
+                      {copy.formatPercent(mergeProgress)}
                     </span>
                   </div>
 
@@ -588,23 +895,23 @@ export default function PdfToolsApp() {
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <h3 className="text-sm font-semibold text-neutral-100">
-                          Birleştirilecek PDF Listesi ({totalFiles})
+                          {copy.queueHeading(totalFiles)}
                         </h3>
 
                         {validFiles.length > 0 && (
                           <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-950 text-emerald-400 border border-emerald-800">
-                            {validFiles.length} geçerli
+                            {copy.validBadge(validFiles.length)}
                           </span>
                         )}
 
                         {invalidFiles.length > 0 && (
                           <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-950 text-rose-400 border border-rose-800">
-                            {invalidFiles.length} geçersiz
+                            {copy.invalidBadge(invalidFiles.length)}
                           </span>
                         )}
                       </div>
                       <p className="text-xs text-neutral-400">
-                        Dosyalar yukarıdan aşağıya doğru sıralı olarak birleştirilecektir. Sıralamayı değiştirmek için oklara tıklayabilirsiniz.
+                        {copy.queueDescription}
                       </p>
                     </div>
 
@@ -619,7 +926,7 @@ export default function PdfToolsApp() {
                           className="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors flex items-center gap-2 shadow-lg disabled:opacity-50"
                         >
                           <Combine className="w-4 h-4" />
-                          <span>PDF&apos;leri Sıralı Birleştir ({validFiles.length})</span>
+                          <span>{copy.mergeCta(validFiles.length)}</span>
                         </button>
                       )}
 
@@ -628,11 +935,11 @@ export default function PdfToolsApp() {
                         type="button"
                         onClick={handleSortByName}
                         disabled={isMerging}
-                        title="Ada göre alfabetik sırala"
+                        title={copy.sortByNameTitle}
                         className="px-2.5 py-2 rounded-xl text-xs font-medium bg-neutral-900 border border-neutral-800 hover:border-neutral-700 text-neutral-300 transition-colors flex items-center gap-1.5"
                       >
                         <ArrowDownUp className="w-3.5 h-3.5 text-neutral-400" />
-                        <span>A-Z</span>
+                        <span>{copy.sortByNameLabel}</span>
                       </button>
 
                       <button
@@ -640,11 +947,11 @@ export default function PdfToolsApp() {
                         type="button"
                         onClick={handleReverseOrder}
                         disabled={isMerging}
-                        title="Sırayı tersine çevir"
+                        title={copy.reverseOrderTitle}
                         className="px-2.5 py-2 rounded-xl text-xs font-medium bg-neutral-900 border border-neutral-800 hover:border-neutral-700 text-neutral-300 transition-colors flex items-center gap-1.5"
                       >
                         <ArrowUpDown className="w-3.5 h-3.5 text-neutral-400" />
-                        <span>Ters Çevir</span>
+                        <span>{copy.reverseOrderLabel}</span>
                       </button>
 
                       <button
@@ -655,7 +962,7 @@ export default function PdfToolsApp() {
                         className="px-2.5 py-2 rounded-xl text-xs font-medium bg-neutral-900 border border-neutral-800 hover:border-neutral-700 text-neutral-300 hover:text-rose-400 transition-colors flex items-center gap-1.5"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Temizle</span>
+                        <span>{copy.clearLabel}</span>
                       </button>
                     </div>
                   </div>
@@ -663,7 +970,7 @@ export default function PdfToolsApp() {
                   {/* Metrics Overview Bar */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div className="p-3.5 rounded-xl bg-neutral-900/60 border border-neutral-800">
-                      <span className="text-[11px] text-neutral-400 block">Toplam Dosya Hacmi</span>
+                      <span className="text-[11px] text-neutral-400 block">{copy.metrics.totalFileSize}</span>
                       <span className="text-xs font-semibold text-neutral-200 flex items-center gap-1 mt-1">
                         <HardDrive className="w-3.5 h-3.5 text-indigo-400" />
                         {formatFileSize(totalSizeBytes)}
@@ -671,26 +978,26 @@ export default function PdfToolsApp() {
                     </div>
 
                     <div className="p-3.5 rounded-xl bg-neutral-900/60 border border-neutral-800">
-                      <span className="text-[11px] text-neutral-400 block">Toplam Sayfa Sayısı</span>
+                      <span className="text-[11px] text-neutral-400 block">{copy.metrics.totalPageCount}</span>
                       <span className="text-xs font-semibold text-neutral-200 flex items-center gap-1 mt-1">
                         <Layers className="w-3.5 h-3.5 text-indigo-400" />
-                        {totalEstimatedPages} Sayfa (Tahmini)
+                        {copy.metrics.estimatedPages(totalEstimatedPages)}
                       </span>
                     </div>
 
                     <div className="p-3.5 rounded-xl bg-neutral-900/60 border border-neutral-800">
-                      <span className="text-[11px] text-neutral-400 block">Doğrulama Durumu</span>
+                      <span className="text-[11px] text-neutral-400 block">{copy.metrics.validationStatus}</span>
                       <span className="text-xs font-semibold text-neutral-200 flex items-center gap-1 mt-1">
                         <FileCheck2 className="w-3.5 h-3.5 text-emerald-400" />
-                        {validFiles.length}/{totalFiles} Geçerli
+                        {copy.metrics.validRatio(validFiles.length, totalFiles)}
                       </span>
                     </div>
 
                     <div className="p-3.5 rounded-xl bg-neutral-900/60 border border-neutral-800">
-                      <span className="text-[11px] text-neutral-400 block">Çıktı Formatı</span>
+                      <span className="text-[11px] text-neutral-400 block">{copy.metrics.outputFormat}</span>
                       <span className="text-xs font-semibold text-neutral-200 flex items-center gap-1 mt-1">
                         <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                        Tekil .PDF Belgesi
+                        {copy.metrics.singlePdfDocument}
                       </span>
                     </div>
                   </div>
@@ -722,7 +1029,7 @@ export default function PdfToolsApp() {
                         className="w-full sm:w-auto px-8 py-3 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-all shadow-xl flex items-center justify-center gap-2"
                       >
                         <Combine className="w-5 h-5" />
-                        <span>Sıralı Olarak {validFiles.length} PDF&apos;i Birleştir</span>
+                        <span>{copy.mergeCtaBottom(validFiles.length)}</span>
                       </button>
                     </div>
                   )}
@@ -738,13 +1045,25 @@ export default function PdfToolsApp() {
                   <Info className="w-4 h-4 text-indigo-400 flex-shrink-0 mt-0.5" />
                   <div className="space-y-1.5">
                     <p className="font-medium text-neutral-200 text-sm">
-                      PDF Birleştirme Nasıl Çalışır?
+                      {copy.howItWorksTitle}
                     </p>
                     <ul className="list-disc list-inside text-neutral-400 space-y-1 text-xs">
-                      <li>Birleştirmek istediğiniz PDF belgelerini sürükleyip bırakın veya cihazınızdan seçin.</li>
-                      <li>Listede görünen <code className="text-neutral-200">#1, #2, #3</code> sıra numaraları sayfaların birleşme sırasını belirler.</li>
-                      <li>Yukarı / Aşağı oklarıyla dosyaların yerini değiştirebilir veya <strong>A-Z / Ters Çevir</strong> butonlarını kullanabilirsiniz.</li>
-                      <li><strong>&quot;PDF&apos;leri Sıralı Birleştir&quot;</strong> butonuna tıkladığınızda tüm sayfalar tek bir PDF olarak tarayıcınızda derlenir ve hemen indirebilirsiniz.</li>
+                      <li>{copy.howItWorksStep1}</li>
+                      <li>
+                        {copy.howItWorksStep2Before}
+                        <code className="text-neutral-200">#1, #2, #3</code>
+                        {copy.howItWorksStep2After}
+                      </li>
+                      <li>
+                        {copy.howItWorksStep3Before}
+                        <strong>{copy.howItWorksStep3Highlight}</strong>
+                        {copy.howItWorksStep3After}
+                      </li>
+                      <li>
+                        {copy.howItWorksStep4Before}
+                        <strong>{copy.howItWorksStep4Highlight}</strong>
+                        {copy.howItWorksStep4After}
+                      </li>
                     </ul>
                   </div>
                 </div>
@@ -801,7 +1120,7 @@ export default function PdfToolsApp() {
           id="app-footer"
           className="border-t border-neutral-800/80 py-3 px-5 text-center text-xs text-neutral-500"
         >
-          Yerel PDF Araçları (Birleştirme, Bölme, Sıkıştırma, Döndürme &amp; Fotoğraftan PDF) • Sınırsız &amp; Tarayıcıda Güvenli
+          {copy.footer}
         </div>
       </div>
 

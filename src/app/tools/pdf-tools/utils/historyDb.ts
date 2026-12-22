@@ -1,16 +1,69 @@
+import type { Locale } from '@/lib/i18n';
 import { HistoryItem, HistoryCategory } from '../types';
 
 const DB_NAME = 'LocalPDFToolsHistoryDB';
 const DB_VERSION = 1;
 const STORE_NAME = 'history_items';
 
+function getActiveLocale(): Locale {
+  if (typeof document !== 'undefined') {
+    const lang = document.documentElement.lang;
+    if (lang === 'en' || lang === 'tr' || lang === 'de') {
+      return lang;
+    }
+  }
+  return 'en';
+}
+
+const DB_ERRORS: Record<
+  Locale,
+  {
+    unsupported: string;
+    openFailed: string;
+    addFailed: string;
+    fetchFailed: string;
+    deleteFailed: string;
+    clearCategoryFailed: string;
+    clearAllFailed: string;
+  }
+> = {
+  en: {
+    unsupported: 'Your browser does not support IndexedDB.',
+    openFailed: 'Failed to open IndexedDB.',
+    addFailed: 'Failed to add history entry.',
+    fetchFailed: 'Failed to fetch history entries.',
+    deleteFailed: 'Failed to delete history entry.',
+    clearCategoryFailed: 'Failed to clear category history.',
+    clearAllFailed: 'Failed to clear all history.',
+  },
+  tr: {
+    unsupported: 'Tarayıcınız IndexedDB desteklemiyor.',
+    openFailed: 'IndexedDB açılamadı.',
+    addFailed: 'Geçmiş kaydı eklenemedi.',
+    fetchFailed: 'Geçmiş kayıtları getirilemedi.',
+    deleteFailed: 'Geçmiş kaydı silinemedi.',
+    clearCategoryFailed: 'Kategori geçmişi silinemedi.',
+    clearAllFailed: 'Tüm geçmiş silinemedi.',
+  },
+  de: {
+    unsupported: 'Ihr Browser unterstützt kein IndexedDB.',
+    openFailed: 'IndexedDB konnte nicht geöffnet werden.',
+    addFailed: 'Verlaufseintrag konnte nicht hinzugefügt werden.',
+    fetchFailed: 'Verlaufseinträge konnten nicht abgerufen werden.',
+    deleteFailed: 'Verlaufseintrag konnte nicht gelöscht werden.',
+    clearCategoryFailed: 'Kategorieverlauf konnte nicht gelöscht werden.',
+    clearAllFailed: 'Gesamter Verlauf konnte nicht gelöscht werden.',
+  },
+};
+
 /**
  * Open or upgrade IndexedDB
  */
 function openDB(): Promise<IDBDatabase> {
+  const errText = DB_ERRORS[getActiveLocale()];
   return new Promise((resolve, reject) => {
     if (!window.indexedDB) {
-      reject(new Error('Tarayıcınız IndexedDB desteklemiyor.'));
+      reject(new Error(errText.unsupported));
       return;
     }
 
@@ -30,7 +83,7 @@ function openDB(): Promise<IDBDatabase> {
     };
 
     request.onerror = () => {
-      reject(request.error || new Error('IndexedDB açılamadı.'));
+      reject(request.error || new Error(errText.openFailed));
     };
   });
 }
@@ -41,6 +94,7 @@ function openDB(): Promise<IDBDatabase> {
 export async function addHistoryItem(
   item: Omit<HistoryItem, 'id' | 'createdAt'> & { id?: string; createdAt?: number }
 ): Promise<HistoryItem> {
+  const errText = DB_ERRORS[getActiveLocale()];
   const db = await openDB();
   const fullItem: HistoryItem = {
     ...item,
@@ -59,11 +113,11 @@ export async function addHistoryItem(
       };
 
       request.onerror = () => {
-        reject(request.error || new Error('Geçmiş kaydı eklenemedi.'));
+        reject(request.error || new Error(errText.addFailed));
       };
 
       transaction.onerror = () => {
-        reject(transaction.error || new Error('Geçmiş kaydı eklenemedi.'));
+        reject(transaction.error || new Error(errText.addFailed));
       };
     } catch (err) {
       reject(err);
@@ -75,6 +129,7 @@ export async function addHistoryItem(
  * Get all history items, sorted by createdAt descending
  */
 export async function getAllHistoryItems(): Promise<HistoryItem[]> {
+  const errText = DB_ERRORS[getActiveLocale()];
   const db = await openDB();
 
   return new Promise((resolve, reject) => {
@@ -90,7 +145,7 @@ export async function getAllHistoryItems(): Promise<HistoryItem[]> {
       };
 
       request.onerror = () => {
-        reject(request.error || new Error('Geçmiş kayıtları getirilemedi.'));
+        reject(request.error || new Error(errText.fetchFailed));
       };
     } catch (err) {
       reject(err);
@@ -102,6 +157,7 @@ export async function getAllHistoryItems(): Promise<HistoryItem[]> {
  * Delete a single history item by ID
  */
 export async function deleteHistoryItem(id: string): Promise<void> {
+  const errText = DB_ERRORS[getActiveLocale()];
   const db = await openDB();
 
   return new Promise((resolve, reject) => {
@@ -119,11 +175,11 @@ export async function deleteHistoryItem(id: string): Promise<void> {
       };
 
       request.onerror = () => {
-        reject(request.error || new Error('Geçmiş kaydı silinemedi.'));
+        reject(request.error || new Error(errText.deleteFailed));
       };
 
       transaction.onerror = () => {
-        reject(transaction.error || new Error('Geçmiş kaydı silinemedi.'));
+        reject(transaction.error || new Error(errText.deleteFailed));
       };
     } catch (err) {
       reject(err);
@@ -135,6 +191,7 @@ export async function deleteHistoryItem(id: string): Promise<void> {
  * Clear all history items in a specific category
  */
 export async function clearCategoryHistory(category: HistoryCategory): Promise<void> {
+  const errText = DB_ERRORS[getActiveLocale()];
   const db = await openDB();
   const items = await getAllHistoryItems();
   const targetIds = items.filter((i) => i.category === category).map((i) => i.id);
@@ -157,7 +214,7 @@ export async function clearCategoryHistory(category: HistoryCategory): Promise<v
       };
 
       transaction.onerror = () => {
-        reject(transaction.error || new Error('Kategori geçmişi silinemedi.'));
+        reject(transaction.error || new Error(errText.clearCategoryFailed));
       };
     } catch (err) {
       reject(err);
@@ -169,6 +226,7 @@ export async function clearCategoryHistory(category: HistoryCategory): Promise<v
  * Clear all history entries entirely
  */
 export async function clearAllHistory(): Promise<void> {
+  const errText = DB_ERRORS[getActiveLocale()];
   const db = await openDB();
 
   return new Promise((resolve, reject) => {
@@ -186,11 +244,11 @@ export async function clearAllHistory(): Promise<void> {
       };
 
       request.onerror = () => {
-        reject(request.error || new Error('Tüm geçmiş silinemedi.'));
+        reject(request.error || new Error(errText.clearAllFailed));
       };
 
       transaction.onerror = () => {
-        reject(transaction.error || new Error('Tüm geçmiş silinemedi.'));
+        reject(transaction.error || new Error(errText.clearAllFailed));
       };
     } catch (err) {
       reject(err);

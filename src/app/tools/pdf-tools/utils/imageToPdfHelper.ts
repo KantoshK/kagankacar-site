@@ -1,6 +1,50 @@
 import { PDFDocument } from 'pdf-lib';
+import type { Locale } from '@/lib/i18n';
 import { ImageToPdfItem, ImageToPdfSettings, ImageToPdfResult } from '../types';
 import { formatFileSize } from './fileHelpers';
+
+function getActiveLocale(): Locale {
+  if (typeof document !== 'undefined') {
+    const lang = document.documentElement.lang;
+    if (lang === 'en' || lang === 'tr' || lang === 'de') {
+      return lang;
+    }
+  }
+  return 'en';
+}
+
+const IMAGE_HELPER_TEXT: Record<
+  Locale,
+  {
+    loadError: string;
+    canvasError: string;
+    conversionError: string;
+    emptyImagesError: string;
+    defaultOutputFileName: string;
+  }
+> = {
+  en: {
+    loadError: 'Failed to load image file.',
+    canvasError: 'Failed to initialize canvas context.',
+    conversionError: 'Image conversion failed.',
+    emptyImagesError: 'No images found to convert.',
+    defaultOutputFileName: 'images.pdf',
+  },
+  tr: {
+    loadError: 'Görsel dosyası yüklenemedi.',
+    canvasError: 'Canvas context başlatılamadı.',
+    conversionError: 'Görsel dönüştürme başarısız oldu.',
+    emptyImagesError: 'Dönüştürülecek fotoğraf bulunamadı.',
+    defaultOutputFileName: 'fotograflar.pdf',
+  },
+  de: {
+    loadError: 'Bilddatei konnte nicht geladen werden.',
+    canvasError: 'Canvas-Kontext konnte nicht initialisiert werden.',
+    conversionError: 'Bildkonvertierung fehlgeschlagen.',
+    emptyImagesError: 'Keine Bilder zum Konvertieren gefunden.',
+    defaultOutputFileName: 'bilder.pdf',
+  },
+};
 
 // Standard Page Sizes in PDF Points (1 pt = 1/72 inch)
 const PAGE_SIZES = {
@@ -16,7 +60,7 @@ const loadImageElement = (src: string): Promise<HTMLImageElement> => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => resolve(img);
-    img.onerror = (err) => reject(new Error('Görsel dosyası yüklenemedi.'));
+    img.onerror = () => reject(new Error(IMAGE_HELPER_TEXT[getActiveLocale()].loadError));
     img.src = src;
   });
 };
@@ -28,13 +72,14 @@ const convertImageToJpegBytes = async (
   img: HTMLImageElement,
   quality: number
 ): Promise<{ bytes: Uint8Array; width: number; height: number }> => {
+  const t = IMAGE_HELPER_TEXT[getActiveLocale()];
   const canvas = document.createElement('canvas');
   canvas.width = img.naturalWidth || img.width;
   canvas.height = img.naturalHeight || img.height;
 
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    throw new Error('Canvas context başlatılamadı.');
+    throw new Error(t.canvasError);
   }
 
   // Draw white background in case of transparent PNG/WEBP
@@ -46,7 +91,7 @@ const convertImageToJpegBytes = async (
     canvas.toBlob(
       async (blob) => {
         if (!blob) {
-          reject(new Error('Görsel dönüştürme başarısız oldu.'));
+          reject(new Error(t.conversionError));
           return;
         }
         const arrayBuffer = await blob.arrayBuffer();
@@ -68,10 +113,11 @@ const convertImageToJpegBytes = async (
 export const convertImagesToPDF = async (
   items: ImageToPdfItem[],
   settings: ImageToPdfSettings,
-  outputFileName = 'fotograflar.pdf'
+  outputFileName?: string
 ): Promise<ImageToPdfResult> => {
+  const t = IMAGE_HELPER_TEXT[getActiveLocale()];
   if (!items.length) {
-    throw new Error('Dönüştürülecek fotoğraf bulunamadı.');
+    throw new Error(t.emptyImagesError);
   }
 
   const pdfDoc = await PDFDocument.create();
@@ -156,7 +202,8 @@ export const convertImagesToPDF = async (
   const blob = new Blob([new Uint8Array(pdfBytes)], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);
 
-  const cleanName = outputFileName.endsWith('.pdf') ? outputFileName : `${outputFileName}.pdf`;
+  const resolvedName = (outputFileName ?? t.defaultOutputFileName).trim() || t.defaultOutputFileName;
+  const cleanName = resolvedName.toLowerCase().endsWith('.pdf') ? resolvedName : `${resolvedName}.pdf`;
 
   return {
     blob,

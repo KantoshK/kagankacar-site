@@ -35,6 +35,8 @@ import { PDFDropzone } from './PDFDropzone';
 import { PDFDocument } from 'pdf-lib';
 import { HardDrive } from 'lucide-react';
 import { addHistoryItem } from '../utils/historyDb';
+import { useLanguage } from '@/components/LanguageProvider';
+import type { Locale } from '@/lib/i18n';
 
 interface SplitViewProps {
   onNotify: (type: 'success' | 'error' | 'info', message: string) => void;
@@ -51,12 +53,453 @@ interface PageItem {
   selected: boolean;
 }
 
+interface SplitMessages {
+  defaultPartName: string;
+  partPrefix: string;
+  fallbackPartPrefix: string;
+  selectedOutputPrefix: string;
+  selectedFallbackPrefix: string;
+  quickSplitPrefix: string;
+  pageFilePrefix: string;
+  zipDefaultBase: string;
+  zipSuffix: string;
+  invalidPdfError: string;
+  detectingPageCount: string;
+  noPagesFoundError: string;
+  loadedSuccess: (fileName: string, pageCount: number) => string;
+  fileReadError: (message?: string) => string;
+  minOneRangeInfo: string;
+  validatingRules: string;
+  rangeStartGreaterThanEndError: (rangeIndex: number, fromPage: number, toPage: number) => string;
+  rangeNoValidPagesError: (rangeIndex: number) => string;
+  selectAtLeastOnePageError: string;
+  noSplitGroupsError: string;
+  historyTitle: (fileName: string) => string;
+  splitSuccess: (fileCount: number) => string;
+  splitFailed: (message?: string) => string;
+  zipSuccess: string;
+  zipError: (message?: string) => string;
+  headerTitle: string;
+  headerSubtitle: string;
+  preparingPreviews: string;
+  multiSplitZipBadge: string;
+  totalLabel: string;
+  pageCountText: (count: number) => string;
+  chooseDifferentFile: string;
+  modeRangeTitle: string;
+  modeRangeDesc: string;
+  modeSelectTitle: string;
+  modeSelectDesc: string;
+  modeEveryPageTitle: string;
+  modeEveryPageDesc: (totalPages: number) => string;
+  rangeConfigTitle: string;
+  visualBlocksBtn: string;
+  quickTextBtn: string;
+  fileNamePlaceholder: string;
+  pageLabel: string;
+  rangeTotalPages: (count: number) => string;
+  removeRangeTitle: string;
+  addNewRange: string;
+  quickTextLabel: string;
+  quickTextPlaceholder: string;
+  quickTextHintPrefix: string;
+  quickTextHintExample: string;
+  quickTextHintSuffix: string;
+  selectedPagesLabel: string;
+  selectAll: string;
+  clearSelection: string;
+  oddPages: string;
+  evenPages: string;
+  extractModeAriaLabel: string;
+  extractSingleCombined: string;
+  extractIndividualFiles: string;
+  pageNumberLabel: (pageNumber: number) => string;
+  loadingThumbnail: string;
+  zoomInspectTitle: string;
+  oneFileBadge: string;
+  actionEveryPage: (totalPages: number) => string;
+  actionSelect: (selectedCount: number) => string;
+  actionRange: string;
+  formatPercent: (value: number) => string;
+  resultTitle: string;
+  filesReadyBadge: (count: number) => string;
+  resultSubtitle: (fileName: string) => string;
+  downloadAllZip: string;
+  partPagesSummary: (pageCount: number, pageNumbers: number[]) => string;
+  saveToDriveTitle: string;
+  downloadBtn: string;
+  previewTitle: string;
+  splitAnotherPdf: string;
+  modalPreviewTitle: (pageNumber: number) => string;
+  zoomOutTitle: string;
+  zoomInTitle: string;
+  closeModalTitle: string;
+  loadingPageImage: string;
+  previousPageBtn: string;
+  pageOfTotal: (pageNumber: number, totalPages: number) => string;
+  nextPageBtn: string;
+  helperReadingPdf: string;
+  helperCreatingPart: (current: number, total: number, name: string) => string;
+  helperSplitCompleted: string;
+  helperEmptyRangeError: string;
+  helperInvalidRangeError: (part: string) => string;
+  helperInvalidPageError: (part: string) => string;
+  helperOutOfBoundsRangeError: (maxPages: number) => string;
+}
+
+const SPLIT_MESSAGES: Record<Locale, SplitMessages> = {
+  en: {
+    defaultPartName: 'Part_1',
+    partPrefix: 'part',
+    fallbackPartPrefix: 'part',
+    selectedOutputPrefix: 'selected_pages',
+    selectedFallbackPrefix: 'selected',
+    quickSplitPrefix: 'split',
+    pageFilePrefix: 'page',
+    zipDefaultBase: 'split_pdf',
+    zipSuffix: 'all_parts',
+    invalidPdfError: 'Please select a valid PDF document.',
+    detectingPageCount: 'Detecting PDF page count...',
+    noPagesFoundError: 'No pages found in the PDF document.',
+    loadedSuccess: (fileName, pageCount) =>
+      `"${fileName}" (${pageCount} ${pageCount === 1 ? 'page' : 'pages'}) loaded. You can choose a split mode.`,
+    fileReadError: (message) => `File read error: ${message || 'Unknown error'}`,
+    minOneRangeInfo: 'At least one range must remain.',
+    validatingRules: 'Validating split rules...',
+    rangeStartGreaterThanEndError: (rangeIndex, fromPage, toPage) =>
+      `For Range ${rangeIndex}, Start Page (${fromPage}) cannot be greater than End Page (${toPage}).`,
+    rangeNoValidPagesError: (rangeIndex) => `No valid pages selected for Range ${rangeIndex}.`,
+    selectAtLeastOnePageError: 'Please select at least one page to export.',
+    noSplitGroupsError: 'Could not create any page groups to split.',
+    historyTitle: (fileName) => `Split PDF (${fileName})`,
+    splitSuccess: (fileCount) =>
+      `PDF split successfully! Created ${fileCount} ${fileCount === 1 ? 'file' : 'files'} in total.`,
+    splitFailed: (message) => `PDF split failed: ${message || 'Unknown error'}`,
+    zipSuccess: 'All split PDF files downloaded as a ZIP archive.',
+    zipError: (message) => `Failed to create ZIP: ${message || 'Unknown error'}`,
+    headerTitle: 'Split PDF & Extract Pages',
+    headerSubtitle:
+      'Extract pages from your uploaded PDF by defining ranges, selecting pages individually, or turning every page into a separate file.',
+    preparingPreviews: 'Preparing Page Previews',
+    multiSplitZipBadge: 'Multi-Split & ZIP Supported',
+    totalLabel: 'Total',
+    pageCountText: (count) => `${count} ${count === 1 ? 'Page' : 'Pages'}`,
+    chooseDifferentFile: 'Choose Different File',
+    modeRangeTitle: 'Split by Ranges',
+    modeRangeDesc: 'Split into parts by specifying page ranges (e.g. 1-5, 6-10).',
+    modeSelectTitle: 'Select Pages Individually',
+    modeSelectDesc: 'Click on visual thumbnails to extract the pages you want.',
+    modeEveryPageTitle: 'Split Every Page into a PDF',
+    modeEveryPageDesc: (totalPages) =>
+      `Convert each page (${totalPages} ${totalPages === 1 ? 'file' : 'files'}) into a separate 1-page PDF.`,
+    rangeConfigTitle: 'Page Range Configuration',
+    visualBlocksBtn: 'Visual Blocks',
+    quickTextBtn: 'Quick Text (1-5, 8, 11-14)',
+    fileNamePlaceholder: 'File Name...',
+    pageLabel: 'Page',
+    rangeTotalPages: (count) => `(${count} ${count === 1 ? 'Page' : 'Pages'} total)`,
+    removeRangeTitle: 'Remove Range',
+    addNewRange: 'Add New Range',
+    quickTextLabel: 'Enter Page Numbers or Ranges to Extract:',
+    quickTextPlaceholder: 'Example: 1-3, 5, 8-12',
+    quickTextHintPrefix: 'Example: Entering "',
+    quickTextHintExample: '1-4, 7, 9-12',
+    quickTextHintSuffix: '" extracts pages 1, 2, 3, 4, 7, 9, 10, 11, 12 into a single new PDF.',
+    selectedPagesLabel: 'Selected Pages:',
+    selectAll: 'Select All',
+    clearSelection: 'Clear',
+    oddPages: 'Odd Pages',
+    evenPages: 'Even Pages',
+    extractModeAriaLabel: 'Extraction output mode',
+    extractSingleCombined: 'Combine Selected into One PDF',
+    extractIndividualFiles: 'Save Each Selected Page as a Separate PDF',
+    pageNumberLabel: (pageNumber) => `Page ${pageNumber}`,
+    loadingThumbnail: 'Loading',
+    zoomInspectTitle: 'Zoom & Inspect',
+    oneFileBadge: '1 File',
+    actionEveryPage: (totalPages) =>
+      `Split Every Page into a PDF (${totalPages} ${totalPages === 1 ? 'File' : 'Files'})`,
+    actionSelect: (selectedCount) =>
+      `Export Selected Pages (${selectedCount} ${selectedCount === 1 ? 'Page' : 'Pages'})`,
+    actionRange: 'Split PDF by Ranges',
+    formatPercent: (value) => `${value}%`,
+    resultTitle: 'PDF Split Completed Successfully!',
+    filesReadyBadge: (count) => `${count} ${count === 1 ? 'File' : 'Files'} Ready`,
+    resultSubtitle: (fileName) =>
+      `Download the extracted parts from "${fileName}" individually below or all together as a ZIP archive.`,
+    downloadAllZip: 'Download All as ZIP',
+    partPagesSummary: (pageCount, pageNumbers) =>
+      `${pageCount} ${pageCount === 1 ? 'Page' : 'Pages'} (${pageNumbers.join(', ')})`,
+    saveToDriveTitle: 'Save to Google Drive',
+    downloadBtn: 'Download',
+    previewTitle: 'Preview',
+    splitAnotherPdf: 'Split Another PDF',
+    modalPreviewTitle: (pageNumber) => `Page ${pageNumber} Detailed Preview`,
+    zoomOutTitle: 'Zoom Out',
+    zoomInTitle: 'Zoom In',
+    closeModalTitle: 'Close',
+    loadingPageImage: 'Loading page preview...',
+    previousPageBtn: '← Previous Page',
+    pageOfTotal: (pageNumber, totalPages) => `Page ${pageNumber} / ${totalPages}`,
+    nextPageBtn: 'Next Page →',
+    helperReadingPdf: 'Reading original PDF file...',
+    helperCreatingPart: (current, total, name) => `Creating part ${current}/${total}: ${name}...`,
+    helperSplitCompleted: 'PDF split completed successfully!',
+    helperEmptyRangeError: 'Please enter a valid page range (e.g. 1-3, 5, 8-10).',
+    helperInvalidRangeError: (part) => `Invalid range definition: "${part}". Example format: 1-5 or 3, 7`,
+    helperInvalidPageError: (part) => `Invalid page number: "${part}".`,
+    helperOutOfBoundsRangeError: (maxPages) =>
+      `No valid pages found between 1 and ${maxPages} in the specified range.`,
+  },
+  tr: {
+    defaultPartName: 'Bolum_1',
+    partPrefix: 'kisim',
+    fallbackPartPrefix: 'parca',
+    selectedOutputPrefix: 'secili_sayfalar',
+    selectedFallbackPrefix: 'secili',
+    quickSplitPrefix: 'ayrilmis',
+    pageFilePrefix: 'sayfa',
+    zipDefaultBase: 'bolunmus_pdf',
+    zipSuffix: 'tum_parcalar',
+    invalidPdfError: 'Lütfen geçerli bir PDF belgesi seçin.',
+    detectingPageCount: 'PDF sayfası sayısı tespit ediliyor...',
+    noPagesFoundError: 'PDF belgesinde sayfa bulunamadı.',
+    loadedSuccess: (fileName, pageCount) =>
+      `"${fileName}" (${pageCount} sayfa) yüklendi. Bölme modunu seçebilirsiniz.`,
+    fileReadError: (message) => `Dosya okuma hatası: ${message || 'Bilinmeyen hata'}`,
+    minOneRangeInfo: 'En az bir aralık kalmalıdır.',
+    validatingRules: 'Bölme kuralları doğrulanıyor...',
+    rangeStartGreaterThanEndError: (rangeIndex, fromPage, toPage) =>
+      `Aralık ${rangeIndex} için Başlangıç Sayfası (${fromPage}), Bitiş Sayfasından (${toPage}) büyük olamaz.`,
+    rangeNoValidPagesError: (rangeIndex) => `Aralık ${rangeIndex} için geçerli sayfa seçilmedi.`,
+    selectAtLeastOnePageError: 'Lütfen dışa aktarılacak en az bir sayfa seçin.',
+    noSplitGroupsError: 'Bölünecek sayfa grubu oluşturulamadı.',
+    historyTitle: (fileName) => `PDF Bölme (${fileName})`,
+    splitSuccess: (fileCount) =>
+      `PDF başarıyla bölündü! Toplam ${fileCount} dosya oluşturuldu.`,
+    splitFailed: (message) => `PDF bölme başarısız: ${message || 'Bilinmeyen hata'}`,
+    zipSuccess: 'Tüm ayrılmış PDF dosyaları ZIP paketi olarak indirildi.',
+    zipError: (message) => `ZIP oluşturulamadı: ${message || 'Bilinmeyen hata'}`,
+    headerTitle: 'PDF Bölme ve Sayfa Ayıklama (Split)',
+    headerSubtitle:
+      "Yüklediğiniz PDF'in sayfalarını aralık belirleyerek, tek tek seçerek veya her sayfayı bağımsız bir dosya yaparak ayıklayın.",
+    preparingPreviews: 'Sayfa Önizlemeleri Hazırlanıyor',
+    multiSplitZipBadge: 'Çoklu Bölme & ZIP Destekli',
+    totalLabel: 'Toplam',
+    pageCountText: (count) => `${count} Sayfa`,
+    chooseDifferentFile: 'Farklı Dosya Seç',
+    modeRangeTitle: 'Aralıklar ile Böl',
+    modeRangeDesc: 'Sayfa aralıkları belirleyerek (örn: 1-5, 6-10) parçalara ayırın.',
+    modeSelectTitle: 'Sayfaları Tek Tek Seç',
+    modeSelectDesc: 'Görsel küçük resimlere tıklayarak istediğiniz sayfaları ayıklayın.',
+    modeEveryPageTitle: 'Tüm Sayfaları Ayrı PDF Yap',
+    modeEveryPageDesc: (totalPages) =>
+      `Her sayfayı (${totalPages} dosya) 1'er sayfalık bağımsız PDF'e dönüştürün.`,
+    rangeConfigTitle: 'Sayfa Aralıkları Yapılandırması',
+    visualBlocksBtn: 'Görsel Bloklar',
+    quickTextBtn: 'Hızlı Metin (1-5, 8, 11-14)',
+    fileNamePlaceholder: 'Dosya Adı...',
+    pageLabel: 'Sayfa',
+    rangeTotalPages: (count) => `(Toplam ${count} Sayfa)`,
+    removeRangeTitle: 'Aralığı Kaldır',
+    addNewRange: 'Yeni Aralık Ekle',
+    quickTextLabel: 'Çıkarılacak Sayfa Numaralarını veya Aralıklarını Girin:',
+    quickTextPlaceholder: 'Örnek: 1-3, 5, 8-12',
+    quickTextHintPrefix: 'Örnek: "',
+    quickTextHintExample: '1-4, 7, 9-12',
+    quickTextHintSuffix:
+      '" girildiğinde 1, 2, 3, 4, 7, 9, 10, 11, 12 numaralı sayfalar ayıklanıp tek bir yeni PDF yapılacaktır.',
+    selectedPagesLabel: 'Seçilen Sayfalar:',
+    selectAll: 'Tümünü Seç',
+    clearSelection: 'Temizle',
+    oddPages: 'Tek Sayfalar',
+    evenPages: 'Çift Sayfalar',
+    extractModeAriaLabel: 'Dışa aktarma modu',
+    extractSingleCombined: 'Seçilenleri Tek PDF Olarak Birleştir',
+    extractIndividualFiles: 'Her Seçili Sayfayı Ayrı PDF Yap',
+    pageNumberLabel: (pageNumber) => `Sayfa ${pageNumber}`,
+    loadingThumbnail: 'Yükleniyor',
+    zoomInspectTitle: 'Büyüt ve İncele',
+    oneFileBadge: '1 Dosya',
+    actionEveryPage: (totalPages) => `Her Sayfayı Ayrı PDF Yap (${totalPages} Dosya)`,
+    actionSelect: (selectedCount) => `Seçili Sayfaları Dışa Aktar (${selectedCount} Sayfa)`,
+    actionRange: 'Aralıklara Göre PDF Böl',
+    formatPercent: (value) => `%${value}`,
+    resultTitle: 'PDF Bölme Başarıyla Tamamlandı!',
+    filesReadyBadge: (count) => `${count} Dosya Hazır`,
+    resultSubtitle: (fileName) =>
+      `"${fileName}" dosyasından ayrılan parçaları aşağıdan tek tek veya tek tıkla topluca ZIP olarak indirebilirsiniz.`,
+    downloadAllZip: 'Tümünü ZIP Olarak İndir',
+    partPagesSummary: (pageCount, pageNumbers) => `${pageCount} Sayfa (${pageNumbers.join(', ')})`,
+    saveToDriveTitle: "Google Drive'a Kaydet",
+    downloadBtn: 'İndir',
+    previewTitle: 'Önizle',
+    splitAnotherPdf: 'Yeni Bir PDF Böl',
+    modalPreviewTitle: (pageNumber) => `Sayfa ${pageNumber} Detaylı Önizleme`,
+    zoomOutTitle: 'Uzaklaştır',
+    zoomInTitle: 'Yakınlaştır',
+    closeModalTitle: 'Kapat',
+    loadingPageImage: 'Sayfa görüntüsü yükleniyor...',
+    previousPageBtn: '← Önceki Sayfa',
+    pageOfTotal: (pageNumber, totalPages) => `Sayfa ${pageNumber} / ${totalPages}`,
+    nextPageBtn: 'Sonraki Sayfa →',
+    helperReadingPdf: 'Orijinal PDF dosyası okunuyor...',
+    helperCreatingPart: (current, total, name) => `Bölüm ${current}/${total} oluşturuluyor: ${name}...`,
+    helperSplitCompleted: 'PDF bölme işlemi başarıyla tamamlandı!',
+    helperEmptyRangeError: 'Lütfen geçerli bir sayfa aralığı girin (örn: 1-3, 5, 8-10).',
+    helperInvalidRangeError: (part) => `Geçersiz aralık tanımı: "${part}". Örnek format: 1-5 veya 3, 7`,
+    helperInvalidPageError: (part) => `Geçersiz sayfa numarası: "${part}".`,
+    helperOutOfBoundsRangeError: (maxPages) =>
+      `Belirtilen aralıkta 1 ile ${maxPages} arasında geçerli sayfa bulunamadı.`,
+  },
+  de: {
+    defaultPartName: 'Teil_1',
+    partPrefix: 'teil',
+    fallbackPartPrefix: 'teil',
+    selectedOutputPrefix: 'ausgewaehlte_seiten',
+    selectedFallbackPrefix: 'ausgewaehlt',
+    quickSplitPrefix: 'geteilt',
+    pageFilePrefix: 'seite',
+    zipDefaultBase: 'geteilte_pdf',
+    zipSuffix: 'alle_teile',
+    invalidPdfError: 'Bitte wähle ein gültiges PDF-Dokument aus.',
+    detectingPageCount: 'Seitenzahl der PDF wird ermittelt...',
+    noPagesFoundError: 'Keine Seiten im PDF-Dokument gefunden.',
+    loadedSuccess: (fileName, pageCount) =>
+      `„${fileName}“ (${pageCount} ${pageCount === 1 ? 'Seite' : 'Seiten'}) geladen. Du kannst jetzt einen Teilungsmodus wählen.`,
+    fileReadError: (message) => `Fehler beim Lesen der Datei: ${message || 'Unbekannter Fehler'}`,
+    minOneRangeInfo: 'Mindestens ein Bereich muss bestehen bleiben.',
+    validatingRules: 'Teilungsregeln werden überprüft...',
+    rangeStartGreaterThanEndError: (rangeIndex, fromPage, toPage) =>
+      `Für Bereich ${rangeIndex} darf die Startseite (${fromPage}) nicht größer als die Endseite (${toPage}) sein.`,
+    rangeNoValidPagesError: (rangeIndex) => `Keine gültigen Seiten für Bereich ${rangeIndex} ausgewählt.`,
+    selectAtLeastOnePageError: 'Bitte wähle mindestens eine Seite zum Exportieren aus.',
+    noSplitGroupsError: 'Es konnten keine Seitengruppen zum Teilen erstellt werden.',
+    historyTitle: (fileName) => `PDF teilen (${fileName})`,
+    splitSuccess: (fileCount) =>
+      `PDF erfolgreich geteilt! Insgesamt ${fileCount} ${fileCount === 1 ? 'Datei' : 'Dateien'} erstellt.`,
+    splitFailed: (message) => `PDF-Teilung fehlgeschlagen: ${message || 'Unbekannter Fehler'}`,
+    zipSuccess: 'Alle geteilten PDF-Dateien wurden als ZIP-Archiv heruntergeladen.',
+    zipError: (message) => `ZIP konnte nicht erstellt werden: ${message || 'Unbekannter Fehler'}`,
+    headerTitle: 'PDF teilen & Seiten extrahieren',
+    headerSubtitle:
+      'Extrahiere Seiten aus deiner hochgeladenen PDF durch Seitenbereiche, Einzelauswahl oder indem du jede Seite als eigene Datei speicherst.',
+    preparingPreviews: 'Seitenvorschauen werden erstellt',
+    multiSplitZipBadge: 'Mehrfach-Teilung & ZIP unterstützt',
+    totalLabel: 'Insgesamt',
+    pageCountText: (count) => `${count} ${count === 1 ? 'Seite' : 'Seiten'}`,
+    chooseDifferentFile: 'Andere Datei wählen',
+    modeRangeTitle: 'Nach Bereichen teilen',
+    modeRangeDesc: 'Durch Festlegen von Seitenbereichen (z. B. 1-5, 6-10) in Teile zerlegen.',
+    modeSelectTitle: 'Seiten einzeln auswählen',
+    modeSelectDesc: 'Klicke auf die Vorschauen, um die gewünschten Seiten zu extrahieren.',
+    modeEveryPageTitle: 'Jede Seite als eigene PDF',
+    modeEveryPageDesc: (totalPages) =>
+      `Wandle jede Seite (${totalPages} ${totalPages === 1 ? 'Datei' : 'Dateien'}) in eine eigene 1-seitige PDF um.`,
+    rangeConfigTitle: 'Seitenbereichs-Konfiguration',
+    visualBlocksBtn: 'Visuelle Blöcke',
+    quickTextBtn: 'Schnelltext (1-5, 8, 11-14)',
+    fileNamePlaceholder: 'Dateiname...',
+    pageLabel: 'Seite',
+    rangeTotalPages: (count) => `(Insgesamt ${count} ${count === 1 ? 'Seite' : 'Seiten'})`,
+    removeRangeTitle: 'Bereich entfernen',
+    addNewRange: 'Neuen Bereich hinzufügen',
+    quickTextLabel: 'Gib die zu extrahierenden Seitenzahlen oder Bereiche ein:',
+    quickTextPlaceholder: 'Beispiel: 1-3, 5, 8-12',
+    quickTextHintPrefix: 'Beispiel: Bei Eingabe von „',
+    quickTextHintExample: '1-4, 7, 9-12',
+    quickTextHintSuffix:
+      '“ werden die Seiten 1, 2, 3, 4, 7, 9, 10, 11, 12 in eine einzige neue PDF extrahiert.',
+    selectedPagesLabel: 'Ausgewählte Seiten:',
+    selectAll: 'Alle auswählen',
+    clearSelection: 'Auswahl aufheben',
+    oddPages: 'Ungerade Seiten',
+    evenPages: 'Gerade Seiten',
+    extractModeAriaLabel: 'Ausgabemodus',
+    extractSingleCombined: 'Ausgewählte in eine PDF zusammenführen',
+    extractIndividualFiles: 'Jede ausgewählte Seite als eigene PDF speichern',
+    pageNumberLabel: (pageNumber) => `Seite ${pageNumber}`,
+    loadingThumbnail: 'Wird geladen',
+    zoomInspectTitle: 'Vergrößern & ansehen',
+    oneFileBadge: '1 Datei',
+    actionEveryPage: (totalPages) =>
+      `Jede Seite als eigene PDF (${totalPages} ${totalPages === 1 ? 'Datei' : 'Dateien'})`,
+    actionSelect: (selectedCount) =>
+      `Ausgewählte Seiten exportieren (${selectedCount} ${selectedCount === 1 ? 'Seite' : 'Seiten'})`,
+    actionRange: 'PDF nach Bereichen teilen',
+    formatPercent: (value) => `${value}%`,
+    resultTitle: 'PDF-Teilung erfolgreich abgeschlossen!',
+    filesReadyBadge: (count) => `${count} ${count === 1 ? 'Datei' : 'Dateien'} bereit`,
+    resultSubtitle: (fileName) =>
+      `Du kannst die extrahierten Teile aus „${fileName}“ unten einzeln oder gesammelt mit einem Klick als ZIP herunterladen.`,
+    downloadAllZip: 'Alle als ZIP herunterladen',
+    partPagesSummary: (pageCount, pageNumbers) =>
+      `${pageCount} ${pageCount === 1 ? 'Seite' : 'Seiten'} (${pageNumbers.join(', ')})`,
+    saveToDriveTitle: 'In Google Drive speichern',
+    downloadBtn: 'Herunterladen',
+    previewTitle: 'Vorschau',
+    splitAnotherPdf: 'Weitere PDF teilen',
+    modalPreviewTitle: (pageNumber) => `Seite ${pageNumber} Detailvorschau`,
+    zoomOutTitle: 'Verkleinern',
+    zoomInTitle: 'Vergrößern',
+    closeModalTitle: 'Schließen',
+    loadingPageImage: 'Seitenvorschau wird geladen...',
+    previousPageBtn: '← Vorherige Seite',
+    pageOfTotal: (pageNumber, totalPages) => `Seite ${pageNumber} / ${totalPages}`,
+    nextPageBtn: 'Nächste Seite →',
+    helperReadingPdf: 'Original-PDF-Datei wird gelesen...',
+    helperCreatingPart: (current, total, name) => `Teil ${current}/${total} wird erstellt: ${name}...`,
+    helperSplitCompleted: 'PDF-Teilung erfolgreich abgeschlossen!',
+    helperEmptyRangeError: 'Bitte gib einen gültigen Seitenbereich ein (z. B. 1-3, 5, 8-10).',
+    helperInvalidRangeError: (part) => `Ungültige Bereichsangabe: „${part}“. Beispielformat: 1-5 oder 3, 7`,
+    helperInvalidPageError: (part) => `Ungültige Seitenzahl: „${part}“.`,
+    helperOutOfBoundsRangeError: (maxPages) =>
+      `Im angegebenen Bereich wurden keine gültigen Seiten zwischen 1 und ${maxPages} gefunden.`,
+  },
+};
+
+function translateSplitStep(step: string, m: SplitMessages): string {
+  if (step === 'Orijinal PDF dosyası okunuyor...') {
+    return m.helperReadingPdf;
+  }
+  const partMatch = step.match(/^Bölüm (\d+)\/(\d+) oluşturuluyor: (.+)\.\.\.$/);
+  if (partMatch) {
+    return m.helperCreatingPart(Number(partMatch[1]), Number(partMatch[2]), partMatch[3]);
+  }
+  if (step === 'PDF bölme işlemi başarıyla tamamlandı!') {
+    return m.helperSplitCompleted;
+  }
+  return step;
+}
+
+function translateRangeError(error: string, m: SplitMessages): string {
+  if (error === 'Lütfen geçerli bir sayfa aralığı girin (örn: 1-3, 5, 8-10).') {
+    return m.helperEmptyRangeError;
+  }
+  const invalidRangeMatch = error.match(/^Geçersiz aralık tanımı: "(.+)"\. Örnek format: 1-5 veya 3, 7$/);
+  if (invalidRangeMatch) {
+    return m.helperInvalidRangeError(invalidRangeMatch[1]);
+  }
+  const invalidPageMatch = error.match(/^Geçersiz sayfa numarası: "(.+)"\.$/);
+  if (invalidPageMatch) {
+    return m.helperInvalidPageError(invalidPageMatch[1]);
+  }
+  const outOfBoundsMatch = error.match(/^Belirtilen aralıkta 1 ile (\d+) arasında geçerli sayfa bulunamadı\.$/);
+  if (outOfBoundsMatch) {
+    return m.helperOutOfBoundsRangeError(Number(outOfBoundsMatch[1]));
+  }
+  return error;
+}
+
 export const SplitView: React.FC<SplitViewProps> = ({
   onNotify,
   onOpenGoogleDrive,
   onSaveToDrive,
   initialFile,
 }) => {
+  const { locale } = useLanguage();
+  const m = SPLIT_MESSAGES[locale];
+
   const [fileItem, setFileItem] = useState<PDFFileItem | null>(null);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [pages, setPages] = useState<PageItem[]>([]);
@@ -67,7 +510,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
   // Mode 1: Range input state
   const [rangeString, setRangeString] = useState<string>('');
   const [rangeDefinitions, setRangeDefinitions] = useState<SplitRangeDefinition[]>([
-    { id: 'rng_1', name: 'Bolum_1', fromPage: 1, toPage: 1 },
+    { id: 'rng_1', name: SPLIT_MESSAGES[locale].defaultPartName, fromPage: 1, toPage: 1 },
   ]);
   const [rangeInputType, setRangeInputType] = useState<'visual_blocks' | 'quick_text'>('visual_blocks');
 
@@ -91,21 +534,21 @@ export const SplitView: React.FC<SplitViewProps> = ({
     if (files.length === 0) return;
     const file = files[0];
     if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
-      onNotify('error', 'Lütfen geçerli bir PDF belgesi seçin.');
+      onNotify('error', m.invalidPdfError);
       return;
     }
 
     try {
       setIsProcessing(true);
       setProgress(15);
-      setProgressStep('PDF sayfası sayısı tespit ediliyor...');
+      setProgressStep(m.detectingPageCount);
 
       const arrayBuffer = await file.arrayBuffer();
       const pdfDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
       const pageCount = pdfDoc.getPageCount();
 
       if (pageCount === 0) {
-        throw new Error('PDF belgesinde sayfa bulunamadı.');
+        throw new Error(m.noPagesFoundError);
       }
 
       setTotalPages(pageCount);
@@ -132,11 +575,11 @@ export const SplitView: React.FC<SplitViewProps> = ({
       };
 
       setFileItem(item);
-      setSelectedOutputName(`secili_sayfalar_${baseName}`);
+      setSelectedOutputName(`${m.selectedOutputPrefix}_${baseName}`);
       setRangeDefinitions([
         {
           id: `rng_${Date.now()}_1`,
-          name: `${baseName}_kisim_1`,
+          name: `${baseName}_${m.partPrefix}_1`,
           fromPage: 1,
           toPage: Math.min(pageCount, Math.ceil(pageCount / 2)),
         },
@@ -144,7 +587,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
           ? [
               {
                 id: `rng_${Date.now()}_2`,
-                name: `${baseName}_kisim_2`,
+                name: `${baseName}_${m.partPrefix}_2`,
                 fromPage: Math.min(pageCount, Math.ceil(pageCount / 2) + 1),
                 toPage: pageCount,
               },
@@ -165,10 +608,10 @@ export const SplitView: React.FC<SplitViewProps> = ({
         setIsLoadingThumbnails(false);
       });
 
-      onNotify('success', `"${file.name}" (${pageCount} sayfa) yüklendi. Bölme modunu seçebilirsiniz.`);
+      onNotify('success', m.loadedSuccess(file.name, pageCount));
     } catch (err: any) {
       setIsProcessing(false);
-      onNotify('error', `Dosya okuma hatası: ${err.message || 'Bilinmeyen hata'}`);
+      onNotify('error', m.fileReadError(err?.message));
     }
   };
 
@@ -191,7 +634,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
       ...prev,
       {
         id: `rng_${Date.now()}_${nextIdx}`,
-        name: `${baseName}_kisim_${nextIdx}`,
+        name: `${baseName}_${m.partPrefix}_${nextIdx}`,
         fromPage: newFrom,
         toPage: newTo,
       },
@@ -201,7 +644,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
   // Remove range block
   const handleRemoveRangeBlock = (id: string) => {
     if (rangeDefinitions.length <= 1) {
-      onNotify('info', 'En az bir aralık kalmalıdır.');
+      onNotify('info', m.minOneRangeInfo);
       return;
     }
     setRangeDefinitions((prev) => prev.filter((r) => r.id !== id));
@@ -234,7 +677,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
     try {
       setIsProcessing(true);
       setProgress(10);
-      setProgressStep('Bölme kuralları doğrulanıyor...');
+      setProgressStep(m.validatingRules);
 
       let splitGroups: { name: string; pages: number[] }[] = [];
       const baseName = fileItem.name.replace(/\.[^/.]+$/, '');
@@ -244,12 +687,12 @@ export const SplitView: React.FC<SplitViewProps> = ({
           const parsed = parsePageRangeString(rangeString, totalPages);
           if (parsed.error) {
             setIsProcessing(false);
-            onNotify('error', parsed.error);
+            onNotify('error', translateRangeError(parsed.error, m));
             return;
           }
           splitGroups = [
             {
-              name: `ayrilmis_${baseName}`,
+              name: `${m.quickSplitPrefix}_${baseName}`,
               pages: parsed.pages,
             },
           ];
@@ -259,10 +702,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
             const def = rangeDefinitions[i];
             if (def.fromPage > def.toPage) {
               setIsProcessing(false);
-              onNotify(
-                'error',
-                `Aralık ${i + 1} için Başlangıç Sayfası (${def.fromPage}), Bitiş Sayfasından (${def.toPage}) büyük olamaz.`
-              );
+              onNotify('error', m.rangeStartGreaterThanEndError(i + 1, def.fromPage, def.toPage));
               return;
             }
 
@@ -273,12 +713,12 @@ export const SplitView: React.FC<SplitViewProps> = ({
 
             if (groupPages.length === 0) {
               setIsProcessing(false);
-              onNotify('error', `Aralık ${i + 1} için geçerli sayfa seçilmedi.`);
+              onNotify('error', m.rangeNoValidPagesError(i + 1));
               return;
             }
 
             splitGroups.push({
-              name: def.name.trim() || `${baseName}_parca_${i + 1}`,
+              name: def.name.trim() || `${baseName}_${m.fallbackPartPrefix}_${i + 1}`,
               pages: groupPages,
             });
           }
@@ -287,41 +727,41 @@ export const SplitView: React.FC<SplitViewProps> = ({
         const selectedPages = pages.filter((p) => p.selected).map((p) => p.pageNumber);
         if (selectedPages.length === 0) {
           setIsProcessing(false);
-          onNotify('error', 'Lütfen dışa aktarılacak en az bir sayfa seçin.');
+          onNotify('error', m.selectAtLeastOnePageError);
           return;
         }
 
         if (selectedExtractMode === 'single_combined') {
           splitGroups = [
             {
-              name: selectedOutputName.trim() || `secili_${baseName}`,
+              name: selectedOutputName.trim() || `${m.selectedFallbackPrefix}_${baseName}`,
               pages: selectedPages,
             },
           ];
         } else {
           // Individual files for each selected page
           splitGroups = selectedPages.map((pageNum) => ({
-            name: `${baseName}_sayfa_${pageNum}`,
+            name: `${baseName}_${m.pageFilePrefix}_${pageNum}`,
             pages: [pageNum],
           }));
         }
       } else if (mode === 'every_page') {
         // Every single page into its own PDF
         splitGroups = Array.from({ length: totalPages }, (_, idx) => ({
-          name: `${baseName}_sayfa_${idx + 1}`,
+          name: `${baseName}_${m.pageFilePrefix}_${idx + 1}`,
           pages: [idx + 1],
         }));
       }
 
       if (splitGroups.length === 0) {
         setIsProcessing(false);
-        onNotify('error', 'Bölünecek sayfa grubu oluşturulamadı.');
+        onNotify('error', m.noSplitGroupsError);
         return;
       }
 
       const splitResult = await splitPDF(fileItem.file, splitGroups, (prog, step) => {
         setProgress(prog);
-        setProgressStep(step);
+        setProgressStep(translateSplitStep(step, m));
       });
 
       setResult(splitResult);
@@ -331,7 +771,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
         for (const f of splitResult.files) {
           await addHistoryItem({
             category: 'split',
-            title: `PDF Bölme (${f.fileName})`,
+            title: m.historyTitle(f.fileName),
             fileName: f.fileName,
             fileBlob: f.blob,
             fileSize: f.totalSize,
@@ -341,12 +781,12 @@ export const SplitView: React.FC<SplitViewProps> = ({
           });
         }
       } catch (histErr) {
-        console.error('Geçmişe kaydedilemedi:', histErr);
+        console.error('Failed to save to history:', histErr);
       }
 
-      onNotify('success', `PDF başarıyla bölündü! Toplam ${splitResult.files.length} dosya oluşturuldu.`);
+      onNotify('success', m.splitSuccess(splitResult.files.length));
     } catch (err: any) {
-      onNotify('error', `PDF bölme başarısız: ${err.message || 'Bilinmeyen hata'}`);
+      onNotify('error', m.splitFailed(err?.message));
     } finally {
       setIsProcessing(false);
     }
@@ -371,15 +811,15 @@ export const SplitView: React.FC<SplitViewProps> = ({
       const zipUrl = URL.createObjectURL(zipBlob);
       const a = document.createElement('a');
       a.href = zipUrl;
-      const baseName = fileItem?.name.replace(/\.[^/.]+$/, '') || 'bolunmus_pdf';
-      a.download = `${baseName}_tum_parcalar.zip`;
+      const baseName = fileItem?.name.replace(/\.[^/.]+$/, '') || m.zipDefaultBase;
+      a.download = `${baseName}_${m.zipSuffix}.zip`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(zipUrl);
-      onNotify('success', 'Tüm ayrılmış PDF dosyaları ZIP paketi olarak indirildi.');
+      onNotify('success', m.zipSuccess);
     } catch (err: any) {
-      onNotify('error', `ZIP oluşturulamadı: ${err.message}`);
+      onNotify('error', m.zipError(err?.message));
     } finally {
       setIsZipping(false);
     }
@@ -407,21 +847,21 @@ export const SplitView: React.FC<SplitViewProps> = ({
         <div>
           <h2 className="text-base font-semibold text-neutral-100 flex items-center gap-2">
             <Scissors className="w-5 h-5 text-indigo-400" />
-            PDF Bölme ve Sayfa Ayıklama (Split)
+            {m.headerTitle}
           </h2>
           <p className="text-xs text-neutral-400 mt-1">
-            Yüklediğiniz PDF'in sayfalarını aralık belirleyerek, tek tek seçerek veya her sayfayı bağımsız bir dosya yaparak ayıklayın.
+            {m.headerSubtitle}
           </p>
         </div>
         <div className="flex items-center gap-2">
           {isLoadingThumbnails && (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-800 text-[11px] font-mono">
               <Loader2 className="w-3 h-3 animate-spin text-indigo-400" />
-              Sayfa Önizlemeleri Hazırlanıyor
+              {m.preparingPreviews}
             </span>
           )}
           <span className="px-3 py-1 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800 text-[11px] font-mono">
-            Çoklu Bölme &amp; ZIP Destekli
+            {m.multiSplitZipBadge}
           </span>
         </div>
       </div>
@@ -457,7 +897,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
               <div className="min-w-0">
                 <p className="text-sm font-medium text-neutral-200 truncate">{fileItem.name}</p>
                 <p className="text-xs text-neutral-400 mt-0.5">
-                  Toplam <strong className="text-indigo-300">{totalPages} Sayfa</strong> • {fileItem.formattedSize}
+                  {m.totalLabel} <strong className="text-indigo-300">{m.pageCountText(totalPages)}</strong> • {fileItem.formattedSize}
                 </p>
               </div>
             </div>
@@ -468,7 +908,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
               className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-xs text-neutral-300 hover:text-rose-400 transition-colors flex items-center gap-1.5 self-start md:self-center"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Farklı Dosya Seç</span>
+              <span>{m.chooseDifferentFile}</span>
             </button>
           </div>
 
@@ -485,9 +925,9 @@ export const SplitView: React.FC<SplitViewProps> = ({
             >
               <Split className={`w-5 h-5 mt-0.5 ${mode === 'range' ? 'text-indigo-400' : 'text-neutral-500'}`} />
               <div>
-                <div className="text-xs font-bold text-neutral-200">Aralıklar ile Böl</div>
+                <div className="text-xs font-bold text-neutral-200">{m.modeRangeTitle}</div>
                 <div className="text-[11px] text-neutral-400 mt-0.5">
-                  Sayfa aralıkları belirleyerek (örn: 1-5, 6-10) parçalara ayırın.
+                  {m.modeRangeDesc}
                 </div>
               </div>
             </button>
@@ -503,9 +943,9 @@ export const SplitView: React.FC<SplitViewProps> = ({
             >
               <CheckSquare className={`w-5 h-5 mt-0.5 ${mode === 'select' ? 'text-indigo-400' : 'text-neutral-500'}`} />
               <div>
-                <div className="text-xs font-bold text-neutral-200">Sayfaları Tek Tek Seç</div>
+                <div className="text-xs font-bold text-neutral-200">{m.modeSelectTitle}</div>
                 <div className="text-[11px] text-neutral-400 mt-0.5">
-                  Görsel küçük resimlere tıklayarak istediğiniz sayfaları ayıklayın.
+                  {m.modeSelectDesc}
                 </div>
               </div>
             </button>
@@ -521,9 +961,9 @@ export const SplitView: React.FC<SplitViewProps> = ({
             >
               <Layers className={`w-5 h-5 mt-0.5 ${mode === 'every_page' ? 'text-indigo-400' : 'text-neutral-500'}`} />
               <div>
-                <div className="text-xs font-bold text-neutral-200">Tüm Sayfaları Ayrı PDF Yap</div>
+                <div className="text-xs font-bold text-neutral-200">{m.modeEveryPageTitle}</div>
                 <div className="text-[11px] text-neutral-400 mt-0.5">
-                  Her sayfayı ({totalPages} dosya) 1'er sayfalık bağımsız PDF'e dönüştürün.
+                  {m.modeEveryPageDesc(totalPages)}
                 </div>
               </div>
             </button>
@@ -536,7 +976,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
                 <div className="flex items-center gap-2">
                   <Split className="w-4 h-4 text-indigo-400" />
                   <span className="text-xs font-semibold text-neutral-200 uppercase tracking-wider">
-                    Sayfa Aralıkları Yapılandırması
+                    {m.rangeConfigTitle}
                   </span>
                 </div>
 
@@ -550,7 +990,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
                         : 'bg-neutral-800 text-neutral-400 hover:text-neutral-200'
                     }`}
                   >
-                    Görsel Bloklar
+                    {m.visualBlocksBtn}
                   </button>
                   <button
                     type="button"
@@ -561,7 +1001,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
                         : 'bg-neutral-800 text-neutral-400 hover:text-neutral-200'
                     }`}
                   >
-                    Hızlı Metin (1-5, 8, 11-14)
+                    {m.quickTextBtn}
                   </button>
                 </div>
               </div>
@@ -585,14 +1025,15 @@ export const SplitView: React.FC<SplitViewProps> = ({
                               prev.map((r) => (r.id === rangeDef.id ? { ...r, name: e.target.value } : r))
                             )
                           }
-                          placeholder="Dosya Adı..."
+                          placeholder={m.fileNamePlaceholder}
+                          aria-label={m.fileNamePlaceholder}
                           className="px-3 py-1.5 rounded-lg bg-neutral-800 border border-neutral-700 text-xs text-neutral-200 outline-none focus:border-indigo-500 w-44"
                         />
                       </div>
 
                       <div className="flex items-center gap-3 flex-wrap">
                         <div className="flex items-center gap-1.5 text-xs text-neutral-300">
-                          <span>Sayfa</span>
+                          <span>{m.pageLabel}</span>
                           <input
                             type="number"
                             min={1}
@@ -610,7 +1051,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
                             className="w-16 px-2 py-1.5 rounded-lg bg-neutral-800 border border-neutral-700 text-center text-xs font-mono text-neutral-200 outline-none focus:border-indigo-500"
                           />
                           <ArrowRight className="w-3.5 h-3.5 text-neutral-500 mx-1" />
-                          <span>Sayfa</span>
+                          <span>{m.pageLabel}</span>
                           <input
                             type="number"
                             min={1}
@@ -628,7 +1069,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
                             className="w-16 px-2 py-1.5 rounded-lg bg-neutral-800 border border-neutral-700 text-center text-xs font-mono text-neutral-200 outline-none focus:border-indigo-500"
                           />
                           <span className="text-neutral-500 text-[11px]">
-                            (Toplam {Math.max(0, rangeDef.toPage - rangeDef.fromPage + 1)} Sayfa)
+                            {m.rangeTotalPages(Math.max(0, rangeDef.toPage - rangeDef.fromPage + 1))}
                           </span>
                         </div>
 
@@ -637,7 +1078,8 @@ export const SplitView: React.FC<SplitViewProps> = ({
                           onClick={() => handleRemoveRangeBlock(rangeDef.id)}
                           disabled={rangeDefinitions.length <= 1}
                           className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-rose-400 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                          title="Aralığı Kaldır"
+                          title={m.removeRangeTitle}
+                          aria-label={m.removeRangeTitle}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -651,24 +1093,24 @@ export const SplitView: React.FC<SplitViewProps> = ({
                     className="w-full py-2.5 rounded-xl border border-dashed border-neutral-700 hover:border-indigo-500 bg-neutral-900/40 hover:bg-indigo-950/20 text-xs font-semibold text-neutral-300 hover:text-indigo-300 transition-all flex items-center justify-center gap-2"
                   >
                     <Plus className="w-4 h-4" />
-                    <span>Yeni Aralık Ekle</span>
+                    <span>{m.addNewRange}</span>
                   </button>
                 </div>
               ) : (
                 <div className="space-y-2">
                   <label htmlFor="split-range-text" className="text-xs text-neutral-300 block">
-                    Çıkarılacak Sayfa Numaralarını veya Aralıklarını Girin:
+                    {m.quickTextLabel}
                   </label>
                   <input
                     id="split-range-text"
                     type="text"
                     value={rangeString}
                     onChange={(e) => setRangeString(e.target.value)}
-                    placeholder="Örnek: 1-3, 5, 8-12"
+                    placeholder={m.quickTextPlaceholder}
                     className="w-full px-3.5 py-2 rounded-xl bg-neutral-900 border border-neutral-700 text-xs text-neutral-200 outline-none focus:border-indigo-500 font-mono"
                   />
                   <p className="text-[11px] text-neutral-500">
-                    Örnek: "<strong>1-4, 7, 9-12</strong>" girildiğinde 1, 2, 3, 4, 7, 9, 10, 11, 12 numaralı sayfalar ayıklanıp tek bir yeni PDF yapılacaktır.
+                    {m.quickTextHintPrefix}<strong>{m.quickTextHintExample}</strong>{m.quickTextHintSuffix}
                   </p>
                 </div>
               )}
@@ -682,7 +1124,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-neutral-800">
                   <div className="flex items-center gap-3">
                     <span className="text-xs font-semibold text-neutral-200">
-                      Seçilen Sayfalar: <strong className="text-indigo-400 font-mono">{selectedCount} / {totalPages}</strong>
+                      {m.selectedPagesLabel} <strong className="text-indigo-400 font-mono">{selectedCount} / {totalPages}</strong>
                     </span>
 
                     <div className="flex items-center gap-1.5">
@@ -691,28 +1133,28 @@ export const SplitView: React.FC<SplitViewProps> = ({
                         onClick={() => handleSelectAll(true)}
                         className="px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-[11px] text-neutral-300 transition-colors"
                       >
-                        Tümünü Seç
+                        {m.selectAll}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleSelectAll(false)}
                         className="px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-[11px] text-neutral-300 transition-colors"
                       >
-                        Temizle
+                        {m.clearSelection}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleSelectOddEven('odd')}
                         className="px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-[11px] text-neutral-300 transition-colors"
                       >
-                        Tek Sayfalar
+                        {m.oddPages}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleSelectOddEven('even')}
                         className="px-2.5 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-[11px] text-neutral-300 transition-colors"
                       >
-                        Çift Sayfalar
+                        {m.evenPages}
                       </button>
                     </div>
                   </div>
@@ -722,10 +1164,11 @@ export const SplitView: React.FC<SplitViewProps> = ({
                     <select
                       value={selectedExtractMode}
                       onChange={(e: any) => setSelectedExtractMode(e.target.value)}
+                      aria-label={m.extractModeAriaLabel}
                       className="px-3 py-1.5 rounded-lg bg-neutral-800 border border-neutral-700 text-xs text-neutral-200 outline-none focus:border-indigo-500"
                     >
-                      <option value="single_combined">Seçilenleri Tek PDF Olarak Birleştir</option>
-                      <option value="individual_files">Her Seçili Sayfayı Ayrı PDF Yap</option>
+                      <option value="single_combined">{m.extractSingleCombined}</option>
+                      <option value="individual_files">{m.extractIndividualFiles}</option>
                     </select>
                   </div>
                 </div>
@@ -750,13 +1193,13 @@ export const SplitView: React.FC<SplitViewProps> = ({
                         {p.thumbnailUrl ? (
                           <img
                             src={p.thumbnailUrl}
-                            alt={`Sayfa ${p.pageNumber}`}
+                            alt={m.pageNumberLabel(p.pageNumber)}
                             className="max-h-full max-w-full object-contain rounded pointer-events-none"
                           />
                         ) : (
                           <div className="flex flex-col items-center justify-center text-neutral-400 text-[10px]">
                             <Loader2 className="w-4 h-4 text-indigo-400 animate-spin mb-1" />
-                            <span>Yükleniyor</span>
+                            <span>{m.loadingThumbnail}</span>
                           </div>
                         )}
 
@@ -769,7 +1212,8 @@ export const SplitView: React.FC<SplitViewProps> = ({
                             setZoomLevel(1);
                           }}
                           className="absolute top-1.5 right-1.5 p-1 rounded bg-neutral-900/90 border border-neutral-700 text-neutral-300 hover:text-white hover:bg-indigo-600 transition-all opacity-0 group-hover:opacity-100 shadow"
-                          title="Büyüt ve İncele"
+                          title={m.zoomInspectTitle}
+                          aria-label={m.zoomInspectTitle}
                         >
                           <Eye className="w-3 h-3" />
                         </button>
@@ -790,9 +1234,9 @@ export const SplitView: React.FC<SplitViewProps> = ({
 
                       {/* Footer Badge */}
                       <div className="w-full mt-2 flex items-center justify-between text-[11px]">
-                        <span className="font-semibold text-neutral-300">Sayfa {p.pageNumber}</span>
+                        <span className="font-semibold text-neutral-300">{m.pageNumberLabel(p.pageNumber)}</span>
                         {mode === 'every_page' && (
-                          <span className="text-[10px] text-indigo-400 font-mono">1 Dosya</span>
+                          <span className="text-[10px] text-indigo-400 font-mono">{m.oneFileBadge}</span>
                         )}
                       </div>
                     </div>
@@ -814,10 +1258,10 @@ export const SplitView: React.FC<SplitViewProps> = ({
               <Scissors className="w-4 h-4" />
               <span>
                 {mode === 'every_page'
-                  ? `Her Sayfayı Ayrı PDF Yap (${totalPages} Dosya)`
+                  ? m.actionEveryPage(totalPages)
                   : mode === 'select'
-                  ? `Seçili Sayfaları Dışa Aktar (${selectedCount} Sayfa)`
-                  : 'Aralıklara Göre PDF Böl'}
+                  ? m.actionSelect(selectedCount)
+                  : m.actionRange}
               </span>
             </button>
           </div>
@@ -829,7 +1273,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
         <div className="p-6 rounded-2xl bg-indigo-950/30 border border-indigo-800/60 space-y-3">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-neutral-200">{progressStep}</span>
-            <span className="font-mono text-indigo-400 font-bold">%{progress}</span>
+            <span className="font-mono text-indigo-400 font-bold">{m.formatPercent(progress)}</span>
           </div>
           <div className="w-full bg-neutral-800 rounded-full h-2 overflow-hidden">
             <div
@@ -851,13 +1295,13 @@ export const SplitView: React.FC<SplitViewProps> = ({
               </div>
               <div>
                 <h3 className="text-lg font-bold text-neutral-100 flex items-center gap-2">
-                  PDF Bölme Başarıyla Tamamlandı!
+                  {m.resultTitle}
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800 text-xs font-semibold">
-                    {result.files.length} Dosya Hazır
+                    {m.filesReadyBadge(result.files.length)}
                   </span>
                 </h3>
                 <p className="text-xs text-neutral-400 mt-0.5">
-                  "{result.originalFileName}" dosyasından ayrılan parçaları aşağıdan tek tek veya tek tıkla topluca ZIP olarak indirebilirsiniz.
+                  {m.resultSubtitle(result.originalFileName)}
                 </p>
               </div>
             </div>
@@ -872,7 +1316,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
                   className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors flex items-center gap-2 shadow-md disabled:opacity-50"
                 >
                   {isZipping ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Archive className="w-3.5 h-3.5" />}
-                  <span>Tümünü ZIP Olarak İndir</span>
+                  <span>{m.downloadAllZip}</span>
                 </button>
               )}
             </div>
@@ -892,7 +1336,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold text-neutral-200 truncate">{part.fileName}</p>
                     <div className="text-[11px] text-neutral-400 font-mono mt-0.5 flex items-center gap-2">
-                      <span>{part.pageCount} Sayfa ({part.pageNumbers.join(', ')})</span>
+                      <span>{m.partPagesSummary(part.pageCount, part.pageNumbers)}</span>
                       <span>•</span>
                       <span className="text-emerald-400 font-bold">{part.formattedSize}</span>
                     </div>
@@ -905,7 +1349,8 @@ export const SplitView: React.FC<SplitViewProps> = ({
                       type="button"
                       onClick={() => onSaveToDrive(part.blob, part.fileName)}
                       className="px-2.5 py-1.5 rounded-lg bg-indigo-950/70 border border-indigo-700/80 hover:bg-indigo-900 text-indigo-300 text-xs font-medium transition-colors flex items-center gap-1 cursor-pointer"
-                      title="Google Drive'a Kaydet"
+                      title={m.saveToDriveTitle}
+                      aria-label={m.saveToDriveTitle}
                     >
                       <HardDrive className="w-3.5 h-3.5 text-indigo-400" />
                       <span className="hidden sm:inline">Drive</span>
@@ -918,7 +1363,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
                     className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors flex items-center gap-1 shadow cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>İndir</span>
+                    <span>{m.downloadBtn}</span>
                   </button>
 
                   <a
@@ -926,7 +1371,8 @@ export const SplitView: React.FC<SplitViewProps> = ({
                     target="_blank"
                     rel="noreferrer"
                     className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white transition-colors"
-                    title="Önizle"
+                    title={m.previewTitle}
+                    aria-label={m.previewTitle}
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
@@ -943,7 +1389,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
               className="text-xs text-neutral-400 hover:text-neutral-200 transition-colors flex items-center gap-1.5"
             >
               <RefreshCw className="w-3.5 h-3.5" />
-              <span>Yeni Bir PDF Böl</span>
+              <span>{m.splitAnotherPdf}</span>
             </button>
           </div>
         </div>
@@ -955,7 +1401,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
           <div className="bg-neutral-900 border border-neutral-800 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
             <div className="p-4 border-b border-neutral-800 flex items-center justify-between">
               <span className="font-semibold text-neutral-100 text-sm">
-                Sayfa {activeModalPage.pageNumber} Detaylı Önizleme
+                {m.modalPreviewTitle(activeModalPage.pageNumber)}
               </span>
 
               <div className="flex items-center gap-2">
@@ -963,18 +1409,20 @@ export const SplitView: React.FC<SplitViewProps> = ({
                   type="button"
                   onClick={() => setZoomLevel((z) => Math.max(0.75, z - 0.25))}
                   className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition-colors"
-                  title="Uzaklaştır"
+                  title={m.zoomOutTitle}
+                  aria-label={m.zoomOutTitle}
                 >
                   <ZoomOut className="w-4 h-4" />
                 </button>
                 <span className="text-[11px] font-mono text-neutral-400 px-1">
-                  %{Math.round(zoomLevel * 100)}
+                  {m.formatPercent(Math.round(zoomLevel * 100))}
                 </span>
                 <button
                   type="button"
                   onClick={() => setZoomLevel((z) => Math.min(2.5, z + 0.25))}
                   className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition-colors"
-                  title="Yakınlaştır"
+                  title={m.zoomInTitle}
+                  aria-label={m.zoomInTitle}
                 >
                   <ZoomIn className="w-4 h-4" />
                 </button>
@@ -983,6 +1431,8 @@ export const SplitView: React.FC<SplitViewProps> = ({
                   type="button"
                   onClick={() => setPreviewingPageNumber(null)}
                   className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-400 hover:text-white transition-colors ml-2"
+                  title={m.closeModalTitle}
+                  aria-label={m.closeModalTitle}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -993,14 +1443,14 @@ export const SplitView: React.FC<SplitViewProps> = ({
               {activeModalPage.thumbnailUrl ? (
                 <img
                   src={activeModalPage.thumbnailUrl}
-                  alt={`Sayfa ${activeModalPage.pageNumber}`}
+                  alt={m.pageNumberLabel(activeModalPage.pageNumber)}
                   className="max-h-[65vh] object-contain rounded-lg shadow-2xl transition-transform duration-300"
                   style={{ transform: `scale(${zoomLevel})` }}
                 />
               ) : (
                 <div className="flex flex-col items-center justify-center text-neutral-400 text-xs">
                   <Loader2 className="w-8 h-8 text-indigo-400 animate-spin mb-2" />
-                  <span>Sayfa görüntüsü yükleniyor...</span>
+                  <span>{m.loadingPageImage}</span>
                 </div>
               )}
             </div>
@@ -1012,11 +1462,11 @@ export const SplitView: React.FC<SplitViewProps> = ({
                 onClick={() => setPreviewingPageNumber((num) => (num && num > 1 ? num - 1 : num))}
                 className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 disabled:opacity-30 disabled:pointer-events-none transition-colors"
               >
-                ← Önceki Sayfa
+                {m.previousPageBtn}
               </button>
 
               <span>
-                Sayfa {activeModalPage.pageNumber} / {totalPages}
+                {m.pageOfTotal(activeModalPage.pageNumber, totalPages)}
               </span>
 
               <button
@@ -1025,7 +1475,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
                 onClick={() => setPreviewingPageNumber((num) => (num && num < totalPages ? num + 1 : num))}
                 className="px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 disabled:opacity-30 disabled:pointer-events-none transition-colors"
               >
-                Sonraki Sayfa →
+                {m.nextPageBtn}
               </button>
             </div>
           </div>

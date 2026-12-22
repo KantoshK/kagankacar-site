@@ -1,0 +1,110 @@
+{
+  "site": {
+    "name": "Kagan Kacar",
+    "url": "https://example.com",
+    "description": {
+      "en": "Kagan Kacar's projects, small web tools and contact links.",
+      "tr": "Kagan Kacar'ın projeleri, küçük web araçları ve iletişim bağlantıları.",
+      "de": "Projekte, kleine Web-Tools und Kontaktlinks von Kagan Kacar."
+    },
+    "intro": {
+      "en": "I build small, focused things for the web.",
+      "tr": "Web için küçük ve odaklı şeyler geliştiriyorum.",
+      "de": "Ich entwickle kleine, fokussierte Dinge fürs Web."
+    },
+    "currently": {
+      "en": "Building this website.",
+      "tr": "Bu web sitesini geliştiriyorum.",
+      "de": "Ich arbeite an dieser Website."
+    }
+  },
+  "projects": [
+    {
+      "id": "personal-website",
+      "title": {
+        "en": "Personal website",
+        "tr": "Kişisel web sitesi",
+        "de": "Persönliche Website"
+      },
+      "description": {
+        "en": "This site: multilingual support, light and dark themes, and interactive tools.",
+        "tr": "Bu site: çok dilli destek, aydınlık ve karanlık tema ve etkileşimli araçlar.",
+        "de": "Diese Seite: Mehrsprachigkeit, helles und dunkles Design sowie interaktive Tools."
+      },
+      "tags": ["Next.js", "TypeScript", "Tailwind"],
+      "repo": "https://github.com/KantoshK/kagankacar-site"
+    },
+    {
+      "id": "sample-project",
+      "title": {
+        "en": "Sample project",
+        "tr": "Örnek proje",
+        "de": "Beispielprojekt"
+      },
+      "description": {
+        "en": "Say what it does and who it is for.",
+        "tr": "Ne yaptığını ve kimin için olduğunu anlatın.",
+        "de": "Beschreibe, was es tut und für wen es gedacht ist."
+      },
+      "tags": ["React"],
+      "demo": "https://example.com",
+      "repo": "https://github.com/your-username/sample"
+    }
+  ],
+  "tools": [
+    {
+      "slug": "sample-tool",
+      "title": {
+        "en": "Text counter",
+        "tr": "Metin sayacı",
+        "de": "Textzähler"
+      },
+      "description": {
+        "en": "Count words, characters and reading time.",
+        "tr": "Kelime, karakter ve okuma süresini hesaplayın.",
+        "de": "Zähle Wörter, Zeichen und Lesezeit."
+      },
+      "kind": "builtin"
+    },
+    {
+      "slug": "pdf-tools",
+      "title": {
+        "en": "PDF Tools",
+        "tr": "PDF Araçları",
+        "de": "PDF-Werkzeuge"
+      },
+      "description": {
+        "en": "Merge, split, compress, rotate PDFs, and convert images to PDF locally in your browser.",
+        "tr": "PDF birleştirme, bölme, sıkıştırma, döndürme ve fotoğraftan PDF oluşturma — tamamen tarayıcınızda.",
+        "de": "PDFs zusammenfügen, teilen, komprimieren, drehen und Bilder lokal im Browser in PDF umwandeln."
+      },
+      "kind": "builtin"
+    }
+  ],
+  "links": [
+    {
+      "label": "Instagram",
+      "handle": "@kagankcr73",
+      "href": "https://instagram.com/kagankcr73",
+      "icon": "instagram"
+    },
+    {
+      "label": "LinkedIn",
+      "handle": "in/kagankacar",
+      "href": "https://linkedin.com/in/kagankacar",
+      "icon": "linkedin"
+    },
+    {
+      "label": "GitHub",
+      "handle": "KantoshK",
+      "href": "https://github.com/KantoshK",
+      "icon": "github"
+    },
+    {
+      "label": "Email",
+      "handle": "you@example.com",
+      "href": "mailto:you@example.com",
+      "icon": "email"
+    }
+  ]
+}
