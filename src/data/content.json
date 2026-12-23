@@ -97,6 +97,21 @@
         "de": "Vorräte, Haltbarkeitsdaten, geöffnete Produkte und Einkaufslisten im Blick behalten."
       },
       "kind": "builtin"
+    },
+    {
+      "slug": "new-tool-4",
+      "title": {
+        "en": "New tool",
+        "tr": "Yeni araç",
+        "de": "Neues Werkzeug"
+      },
+      "description": {
+        "en": "Description",
+        "tr": "Description",
+        "de": "Description"
+      },
+      "kind": "builtin",
+      "url": "https://"
     }
   ],
   "links": [
