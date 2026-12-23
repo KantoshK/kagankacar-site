@@ -181,37 +181,31 @@ export const QuickAddStaplesModal: React.FC<QuickAddStaplesModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/80 backdrop-blur-sm animate-fadeIn">
-      <div 
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 pt-[max(env(safe-area-inset-top,0px),16px)] pb-[max(env(safe-area-inset-bottom,0px),16px)] bg-black/50 backdrop-blur-[2px]"
+      onClick={onClose}
+    >
+      <div
         id="quick-add-staples-modal"
-        className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-t-[28px] sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[92dvh] sm:max-h-[90vh]"
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-2xl bg-bg text-fg rounded-xl border border-line overflow-hidden flex flex-col max-h-[85dvh]"
       >
-        {/* iOS Pull indicator for Mobile */}
-        <div className="sm:hidden w-full flex justify-center pt-2.5 pb-1 shrink-0 bg-slate-50/50 dark:bg-slate-800/50">
-          <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700" />
-        </div>
-
         {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold shrink-0">
-              ⚡
-            </div>
-            <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
-                {copy.title}
-              </h3>
-              <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                {copy.subtitle}
-              </p>
-            </div>
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-line bg-bg shrink-0">
+          <div className="min-w-0">
+            <h3 className="text-sm sm:text-base font-semibold text-fg truncate">
+              {copy.title}
+            </h3>
+            <p className="text-xs text-muted truncate">
+              {copy.subtitle}
+            </p>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 ml-2">
             <button
               type="button"
               onClick={() => setIsManagerOpen(true)}
-              className="px-2.5 sm:px-3 py-1.5 bg-purple-50 dark:bg-purple-950/50 hover:bg-purple-100 dark:hover:bg-purple-900/60 text-purple-700 dark:text-purple-300 rounded-xl text-xs font-semibold flex items-center gap-1 transition-colors border border-purple-200 dark:border-purple-800 cursor-pointer"
+              className="px-2.5 sm:px-3 py-1.5 bg-bg hover:border-muted text-muted hover:text-fg rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors border border-line cursor-pointer"
             >
               <Settings className="w-3.5 h-3.5 shrink-0" />
               <span className="hidden sm:inline">{copy.manageFull}</span>
@@ -219,10 +213,11 @@ export const QuickAddStaplesModal: React.FC<QuickAddStaplesModalProps> = ({
             </button>
 
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="p-1.5 rounded-md text-muted hover:text-fg hover:bg-line/40 transition-colors cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
         </div>

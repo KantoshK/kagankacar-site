@@ -579,11 +579,6 @@ export const CompressView: React.FC<CompressViewProps> = ({
             {m.headerSubtitle}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="px-3 py-1 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800 text-[11px] font-mono">
-            {m.multiFileBadge}
-          </span>
-        </div>
       </div>
 
       {/* Dropzone for multi-file upload */}

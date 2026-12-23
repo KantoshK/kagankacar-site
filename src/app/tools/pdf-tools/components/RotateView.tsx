@@ -503,18 +503,14 @@ export const RotateView: React.FC<RotateViewProps> = ({
             {copy.headerDescription}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          {isLoadingThumbnails ? (
+        {isLoadingThumbnails && (
+          <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-800 text-[11px] font-mono">
               <Loader2 className="w-3 h-3 animate-spin text-indigo-400" />
               {copy.loadingPreviewsBadge}
             </span>
-          ) : (
-            <span className="px-3 py-1 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800 text-[11px] font-mono">
-              {copy.livePreviewActiveBadge}
-            </span>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Upload Zone if no file selected */}

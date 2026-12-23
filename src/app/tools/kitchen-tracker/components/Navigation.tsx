@@ -56,7 +56,7 @@ export const Navigation: React.FC<NavigationProps> = ({
 
   return (
     <nav className="border-b border-line">
-      <div className="flex items-center gap-1 overflow-x-auto">
+      <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;

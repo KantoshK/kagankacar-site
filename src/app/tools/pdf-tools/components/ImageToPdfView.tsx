@@ -677,34 +677,25 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
           <h3 className="text-base sm:text-lg font-semibold text-neutral-100 mb-1.5">
             {copy.dropzoneTitle}
           </h3>
-          <p className="text-xs sm:text-sm text-neutral-400 max-w-md mb-6">
+          <p className="text-xs sm:text-sm text-neutral-400 max-w-md">
             {copy.dropzoneSubtitle}
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-800/80 border border-neutral-700 text-neutral-300 font-medium">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-              JPG, PNG, WEBP, GIF, BMP
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-800/80 border border-neutral-700 text-neutral-300 font-medium">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-              {copy.multiImageBadge}
-            </span>
-
-            {onOpenGoogleDrive && (
+          {onOpenGoogleDrive && (
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs">
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   onOpenGoogleDrive(processIncomingFiles);
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-indigo-950/70 hover:bg-indigo-900 border border-indigo-700/80 text-indigo-200 font-medium transition-all shadow-sm cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-neutral-800 border border-neutral-700 text-neutral-200 font-medium transition-colors cursor-pointer"
               >
-                <HardDrive className="w-3.5 h-3.5 text-indigo-400" />
+                <HardDrive className="w-3.5 h-3.5" />
                 <span>{copy.selectFromDriveButton}</span>
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       )}
 

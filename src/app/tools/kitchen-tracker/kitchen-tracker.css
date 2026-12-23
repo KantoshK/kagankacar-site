@@ -87,3 +87,11 @@
 .kitchen-tracker-scope .safe-area-modal {
   padding: 1rem;
 }
+
+.kitchen-tracker-scope .no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.kitchen-tracker-scope .no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

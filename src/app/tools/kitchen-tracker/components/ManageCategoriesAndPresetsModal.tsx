@@ -796,7 +796,7 @@ export const ManageCategoriesAndPresetsModal: React.FC<ManageCategoriesAndPreset
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 safe-area-modal bg-black/50 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 pt-[max(env(safe-area-inset-top,0px),16px)] pb-[max(env(safe-area-inset-bottom,0px),16px)] bg-black/50 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
@@ -805,7 +805,7 @@ export const ManageCategoriesAndPresetsModal: React.FC<ManageCategoriesAndPreset
         aria-modal="true"
         aria-labelledby="settings-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-2xl bg-bg text-fg rounded-lg border border-line overflow-hidden flex flex-col max-h-[90vh]"
+        className="relative w-full max-w-2xl bg-bg text-fg rounded-xl border border-line overflow-hidden flex flex-col max-h-[85dvh]"
       >
         {/* Feedback Toast */}
         {feedbackMessage && (

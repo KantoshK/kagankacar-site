@@ -94,21 +94,21 @@ const SHOPPING_COPY: Record<
     title: 'Shopping List',
     toBuyCount: (count) => `${count} To Buy`,
     subtitle: 'Low-stock pantry items are added automatically and are easy to check off in store.',
-    shareTooltip: 'Share via WhatsApp or Copy',
-    copied: 'COPIED',
-    shareWhatsapp: 'SHARE WHATSAPP',
-    clear: 'CLEAR',
+    shareTooltip: 'Share on WhatsApp or Copy',
+    copied: 'Copied',
+    shareWhatsapp: 'Share on WhatsApp',
+    clear: 'Clear',
     newItemPlaceholder: 'Add a new item (e.g., Milk, Eggs, Olive Oil...)',
-    notesPlaceholder: '📝 Note (e.g., Lactose-free, Brand...)',
+    notesPlaceholder: 'Note (e.g., Lactose-free, Brand...)',
     newCategoryPlaceholder: 'New category...',
     customTag: 'Custom',
-    newCategoryOption: '➕ + New Category...',
-    add: 'ADD',
+    newCategoryOption: '+ New Category...',
+    add: 'Add',
     newPresetTitle: 'Save New Quick Preset',
     newPresetPlaceholder: 'Item name (e.g., Filter Coffee...)',
-    save: 'SAVE',
-    quickPresetsPlaceholder: '⚡ Quick Presets (Milk, Eggs, Cheese, Tomatoes...)',
-    addNewPresetOption: '➕ + Add New Quick Preset...',
+    save: 'Save',
+    quickPresetsPlaceholder: 'Quick presets (Milk, Eggs, Cheese, Tomatoes...)',
+    addNewPresetOption: '+ Add New Quick Preset...',
     itemsToBuyHeading: (count) => `Items to Buy (${count})`,
     allDone: 'All Done',
     emptyState: 'No items to buy on your shopping list yet.',
@@ -135,21 +135,21 @@ const SHOPPING_COPY: Record<
     title: 'Alışveriş Listesi',
     toBuyCount: (count) => `${count} Alınacak`,
     subtitle: 'Kilerde biten ürünler otomatik eklenir, markette kolayca takip edilir.',
-    shareTooltip: 'WhatsApp ile Paylaş veya Kopyala',
-    copied: 'KOPYALANDI',
-    shareWhatsapp: 'WHATSAPP PAYLAŞ',
-    clear: 'TEMİZLE',
+    shareTooltip: "WhatsApp'ta Paylaş veya Kopyala",
+    copied: 'Kopyalandı',
+    shareWhatsapp: "WhatsApp'ta Paylaş",
+    clear: 'Temizle',
     newItemPlaceholder: 'Yeni ürün ekleyin (örn: Süt, Yumurta, Zeytinyağı...)',
-    notesPlaceholder: '📝 Not (örn: Laktozsuz, Marka vb...)',
+    notesPlaceholder: 'Not (örn: Laktozsuz, Marka vb...)',
     newCategoryPlaceholder: 'Yeni kategori...',
     customTag: 'Özel',
-    newCategoryOption: '➕ + Yeni Kategori...',
-    add: 'EKLE',
+    newCategoryOption: '+ Yeni Kategori...',
+    add: 'Ekle',
     newPresetTitle: 'Yeni Hızlı Ürün Şablonu Kaydet',
     newPresetPlaceholder: 'Ürün adı (örn: Filtre Kahve...)',
-    save: 'KAYDET',
-    quickPresetsPlaceholder: '⚡ Hızlı Seçenekler (Süt, Yumurta, Kaşar, Domates...)',
-    addNewPresetOption: '➕ + Yeni Hızlı Ürün Şablonu Ekle...',
+    save: 'Kaydet',
+    quickPresetsPlaceholder: 'Hızlı seçenekler (Süt, Yumurta, Kaşar, Domates...)',
+    addNewPresetOption: '+ Yeni Hızlı Ürün Şablonu Ekle...',
     itemsToBuyHeading: (count) => `Alınacak Ürünler (${count})`,
     allDone: 'Tüm Liste Alındı',
     emptyState: 'Alışveriş listenizde henüz alınacak ürün yok.',
@@ -176,16 +176,16 @@ const SHOPPING_COPY: Record<
     title: 'Einkaufsliste',
     toBuyCount: (count) => `${count} Offen`,
     subtitle: 'Aufgebrauchte Vorräte werden automatisch hinzugefügt und lassen sich beim Einkauf leicht abhaken.',
-    shareTooltip: 'Per WhatsApp teilen oder kopieren',
-    copied: 'KOPIERT',
-    shareWhatsapp: 'PER WHATSAPP TEILEN',
-    clear: 'LEEREN',
+    shareTooltip: 'Auf WhatsApp teilen oder kopieren',
+    copied: 'Kopiert',
+    shareWhatsapp: 'Auf WhatsApp teilen',
+    clear: 'Leeren',
     newItemPlaceholder: 'Neuen Artikel hinzufügen (z. B. Milch, Eier, Olivenöl...)',
-    notesPlaceholder: '📝 Notiz (z. B. Laktosefrei, Marke...)',
+    notesPlaceholder: 'Notiz (z. B. Laktosefrei, Marke...)',
     newCategoryPlaceholder: 'Neue Kategorie...',
     customTag: 'Eigene',
-    newCategoryOption: '➕ + Neue Kategorie...',
-    add: 'HINZUFÜGEN',
+    newCategoryOption: '+ Neue Kategorie...',
+    add: 'Hinzufügen',
     newPresetTitle: 'Neue Schnellvorlage speichern',
     newPresetPlaceholder: 'Produktname (z. B. Filterkaffee...)',
     save: 'SPEICHERN',
@@ -389,20 +389,22 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-stretch sm:self-auto font-mono-meta text-xs">
+        <div className="flex items-center gap-2 self-stretch sm:self-auto text-xs">
           <button
+            type="button"
             onClick={handleShareWhatsApp}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--border)] hover:border-[var(--ink)] bg-black/[0.02] dark:bg-white/[0.03] text-[var(--ink)] transition-all uppercase tracking-wider font-bold cursor-pointer shadow-2xs active:scale-95"
+            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-2 rounded-md border border-line hover:border-muted bg-bg text-fg transition-colors font-medium cursor-pointer"
             title={copy.shareTooltip}
           >
-            {isCopied ? <CheckCheck className="w-4 h-4 text-emerald-500" /> : <Share2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
+            {isCopied ? <CheckCheck className="w-3.5 h-3.5 text-emerald-500" /> : <Share2 className="w-3.5 h-3.5 text-muted" />}
             <span>{isCopied ? copy.copied : copy.shareWhatsapp}</span>
           </button>
 
           {checkedItems.length > 0 && (
             <button
+              type="button"
               onClick={onClearCompleted}
-              className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs text-[var(--ink-faint)] hover:text-[var(--danger)] hover:bg-rose-500/10 border border-[var(--border)] transition-all uppercase tracking-wider font-bold cursor-pointer active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-md text-xs text-muted hover:text-rose-600 dark:hover:text-rose-400 border border-line hover:border-muted transition-colors font-medium cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>{copy.clear}</span>
@@ -742,12 +744,8 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
 
       {/* Transfer to Pantry Expiry Date Prompt Modal */}
       {transferringItem && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-xs animate-fadeIn">
-          <div className="w-full max-w-sm bg-[var(--bg)] border-t sm:border border-[var(--border)] rounded-t-[28px] sm:rounded-2xl p-5 sm:p-6 space-y-4 shadow-xl pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-            {/* iOS Pull indicator for Mobile */}
-            <div className="sm:hidden w-full flex justify-center pb-2 shrink-0">
-              <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700" />
-            </div>
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 pt-[max(env(safe-area-inset-top,0px),16px)] pb-[max(env(safe-area-inset-bottom,0px),16px)] bg-black/50 backdrop-blur-[2px]">
+          <div className="w-full max-w-sm bg-bg border border-line rounded-xl p-5 sm:p-6 space-y-4 max-h-[85dvh] overflow-y-auto">
 
             <div>
               <h3 className="font-bold text-[var(--ink)] text-base">

@@ -1,9 +1,11 @@
 "use client";
 import { useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
+import { tools } from "@/data/items";
+import { pickLocalized } from "@/lib/i18n";
 
 export default function Counter() {
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
   const [text, setText] = useState("");
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   const stats: [string, number][] = [
@@ -12,10 +14,17 @@ export default function Counter() {
     [t.counter.minutesToRead, Math.ceil(words / 200)],
   ];
 
+  const toolMeta = tools.find((item) => item.slug === "sample-tool");
+  const title = toolMeta ? pickLocalized(toolMeta.title, locale) : t.counter.title;
+  const description = toolMeta ? pickLocalized(toolMeta.description, locale) : "";
+
   return (
     <>
-      <h1>{t.counter.title}</h1>
-      <div className="mt-10">
+      <div className="flex flex-col gap-2">
+        <h1>{title}</h1>
+        {description && <p className="text-sm text-muted">{description}</p>}
+      </div>
+      <div className="mt-8">
         <label htmlFor="text" className="text-sm text-muted">
           {t.counter.label}
         </label>

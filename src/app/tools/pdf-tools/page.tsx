@@ -1,8 +1,13 @@
 import PdfToolsClient from "./PdfToolsClient";
+import { tools } from "@/data/items";
+
+const toolMeta = tools.find((item) => item.slug === "pdf-tools");
 
 export const metadata = {
-  title: "PDF Tools",
-  description: "Merge, split, compress, rotate PDFs, and convert images to PDF.",
+  title: toolMeta?.title.en || "PDF Tools",
+  description:
+    toolMeta?.description.en ||
+    "Merge, split, compress, rotate PDFs, and convert images to PDF.",
   alternates: { canonical: "/tools/pdf-tools" },
 };
 

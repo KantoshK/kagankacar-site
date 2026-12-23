@@ -612,7 +612,7 @@ export const PantryList: React.FC<PantryListProps> = ({
               <label className="block text-xs text-muted mb-2">
                 {copy.locationSection}
               </label>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
                 {locationTabs.map((tab) => {
                   const Icon = tab.icon;
                   const isSelected = selectedLocation === tab.id;
@@ -621,13 +621,13 @@ export const PantryList: React.FC<PantryListProps> = ({
                       type="button"
                       key={tab.id}
                       onClick={() => onLocationChange(tab.id)}
-                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
+                      className={`flex shrink-0 whitespace-nowrap items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
                         isSelected
                           ? 'bg-fg text-bg border-fg'
                           : 'bg-bg text-muted border-line hover:border-muted hover:text-fg'
                       }`}
                     >
-                      <Icon className="w-3.5 h-3.5" />
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
                       <span>{tab.shortLabel}</span>
                       <span
                         className={`text-[11px] tabular-nums ${
@@ -647,7 +647,7 @@ export const PantryList: React.FC<PantryListProps> = ({
               <label className="block text-xs text-muted mb-2">
                 {copy.statusSection}
               </label>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
                 {[
                   { id: 'all', label: copy.allStatuses, count: counts.total },
                   ...(counts.expired > 0
@@ -663,7 +663,7 @@ export const PantryList: React.FC<PantryListProps> = ({
                       type="button"
                       key={status.id}
                       onClick={() => handleUrgencyChange(status.id as ExpiryUrgency | 'all')}
-                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
+                      className={`flex shrink-0 whitespace-nowrap items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
                         isSelected
                           ? 'bg-fg text-bg border-fg'
                           : 'bg-bg text-muted border-line hover:border-muted hover:text-fg'
@@ -688,11 +688,11 @@ export const PantryList: React.FC<PantryListProps> = ({
               <label className="block text-xs text-muted mb-2">
                 {copy.categorySection}
               </label>
-              <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto pr-1">
+              <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
                 <button
                   type="button"
                   onClick={() => handleCategoryChange('all')}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
+                  className={`flex shrink-0 whitespace-nowrap items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
                     selectedCategory === 'all'
                       ? 'bg-fg text-bg border-fg'
                       : 'bg-bg text-muted border-line hover:border-muted hover:text-fg'
@@ -715,7 +715,7 @@ export const PantryList: React.FC<PantryListProps> = ({
                       type="button"
                       key={cat.name}
                       onClick={() => handleCategoryChange(cat.name)}
-                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
+                      className={`flex shrink-0 whitespace-nowrap items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
                         isSelected
                           ? 'bg-fg text-bg border-fg'
                           : 'bg-bg text-muted border-line hover:border-muted hover:text-fg'
