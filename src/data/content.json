@@ -67,7 +67,8 @@
         "tr": "Kelime, karakter ve okuma süresini hesaplayın.",
         "de": "Zähle Wörter, Zeichen und Lesezeit."
       },
-      "kind": "builtin"
+      "kind": "builtin",
+      "hidden": true
     },
     {
       "slug": "pdf-tools",
