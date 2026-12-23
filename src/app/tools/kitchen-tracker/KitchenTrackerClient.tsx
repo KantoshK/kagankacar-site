@@ -9,13 +9,13 @@ function LoadingFallback() {
   const { locale } = useLanguage();
   const label =
     locale === "tr"
-      ? "Mutfak takip aracı yükleniyor..."
+      ? "Mutfak takip yükleniyor..."
       : locale === "de"
       ? "Küchen-Tracker wird geladen..."
       : "Loading kitchen tracker...";
 
   return (
-    <div className="rounded-2xl border border-line p-10 text-center text-sm text-muted">
+    <div className="rounded-lg border border-line p-10 text-center text-sm text-muted">
       {label}
     </div>
   );
@@ -33,15 +33,15 @@ export default function KitchenTrackerClient() {
   const title = toolMeta ? pickLocalized(toolMeta.title, locale) : "Kitchen Tracker";
   const description = toolMeta
     ? pickLocalized(toolMeta.description, locale)
-    : "Track pantry inventory, expiry dates, opened items, and shopping lists locally in your browser.";
+    : "Track pantry inventory, expiry dates, opened items, and shopping lists.";
 
   return (
     <>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <h1>{title}</h1>
         <p className="text-sm text-muted">{description}</p>
       </div>
-      <div className="mt-8 lg:-mx-20 xl:-mx-32">
+      <div className="mt-8 lg:-mx-12">
         <KitchenTrackerApp />
       </div>
     </>

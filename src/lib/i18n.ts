@@ -173,7 +173,7 @@ export const siteMessages: Record<Locale, SiteMessages> = {
     },
     counter: {
       title: "Text counter",
-      label: "Your text (it stays in your browser)",
+      label: "Your text",
       placeholder: "Type or paste here",
       words: "Words",
       characters: "Characters",
@@ -278,7 +278,7 @@ export const siteMessages: Record<Locale, SiteMessages> = {
     },
     counter: {
       title: "Metin sayacı",
-      label: "Metniniz (yalnızca tarayıcınızda kalır)",
+      label: "Metniniz",
       placeholder: "Buraya yazın veya yapıştırın",
       words: "Kelime",
       characters: "Karakter",
@@ -383,7 +383,7 @@ export const siteMessages: Record<Locale, SiteMessages> = {
     },
     counter: {
       title: "Textzähler",
-      label: "Dein Text (bleibt in deinem Browser)",
+      label: "Dein Text",
       placeholder: "Hier eingeben oder einfügen",
       words: "Wörter",
       characters: "Zeichen",

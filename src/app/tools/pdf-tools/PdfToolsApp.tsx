@@ -652,131 +652,47 @@ export default function PdfToolsApp() {
   const totalEstimatedPages = validFiles.reduce((acc, f) => acc + (f.pageCount || 1), 0);
 
   return (
-    <div className="pdf-tools-scope rounded-2xl border border-neutral-800 bg-neutral-950 text-neutral-100 flex flex-col font-sans selection:bg-indigo-900 selection:text-indigo-200 overflow-hidden shadow-sm">
+    <div className="pdf-tools-scope flex flex-col font-sans text-fg">
       <div id="app-root" className="flex flex-col">
-        {/* Tool Workspace Header */}
+        {/* Clean Minimal Tabs (matching site design system) */}
         <div
           id="main-header"
-          className="border-b border-neutral-800 bg-neutral-900/80"
+          className="border-b border-line"
         >
-          <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center space-x-3">
-              <div className="w-9 h-9 rounded-xl bg-indigo-950 border border-indigo-800/80 flex items-center justify-center text-indigo-400 shadow-sm shrink-0">
-                <Layers className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-sm font-semibold tracking-tight text-neutral-100 flex flex-wrap items-center gap-2">
-                  {copy.headerTitle}
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-800 font-mono">
-                    {copy.headerBadge}
-                  </span>
-                </h2>
-                <p className="text-[11px] text-neutral-400">
-                  {copy.headerSubtitle}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/70 border border-emerald-800 text-[11px] font-mono text-emerald-300">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                {copy.browserOnlyBadge}
-              </span>
-            </div>
-          </div>
-
-          {/* Navigation Category Tabs */}
-          <div className="border-t border-neutral-800/80 bg-neutral-950/60 px-4">
-            <div className="flex items-center space-x-1.5 overflow-x-auto">
-              <button
-                id="tab-merge"
-                type="button"
-                onClick={() => setActiveTab('merge')}
-                className={`py-3 px-3.5 text-xs font-semibold flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
-                  activeTab === 'merge'
-                    ? 'border-indigo-500 text-indigo-300 bg-indigo-950/20'
-                    : 'border-transparent text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900/50'
-                }`}
-              >
-                <Combine className="w-4 h-4" />
-                <span>{copy.tabs.merge}</span>
-              </button>
-
-              <button
-                id="tab-split"
-                type="button"
-                onClick={() => setActiveTab('split')}
-                className={`py-3 px-3.5 text-xs font-semibold flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
-                  activeTab === 'split'
-                    ? 'border-indigo-500 text-indigo-300 bg-indigo-950/20'
-                    : 'border-transparent text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900/50'
-                }`}
-              >
-                <Scissors className="w-4 h-4" />
-                <span>{copy.tabs.split}</span>
-              </button>
-
-              <button
-                id="tab-compress"
-                type="button"
-                onClick={() => setActiveTab('compress')}
-                className={`py-3 px-3.5 text-xs font-semibold flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
-                  activeTab === 'compress'
-                    ? 'border-indigo-500 text-indigo-300 bg-indigo-950/20'
-                    : 'border-transparent text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900/50'
-                }`}
-              >
-                <Minimize2 className="w-4 h-4" />
-                <span>{copy.tabs.compress}</span>
-              </button>
-
-              <button
-                id="tab-rotate"
-                type="button"
-                onClick={() => setActiveTab('rotate')}
-                className={`py-3 px-3.5 text-xs font-semibold flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
-                  activeTab === 'rotate'
-                    ? 'border-indigo-500 text-indigo-300 bg-indigo-950/20'
-                    : 'border-transparent text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900/50'
-                }`}
-              >
-                <RotateCw className="w-4 h-4" />
-                <span>{copy.tabs.rotate}</span>
-              </button>
-
-              <button
-                id="tab-image-to-pdf"
-                type="button"
-                onClick={() => setActiveTab('image_to_pdf')}
-                className={`py-3 px-3.5 text-xs font-semibold flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
-                  activeTab === 'image_to_pdf'
-                    ? 'border-indigo-500 text-indigo-300 bg-indigo-950/20'
-                    : 'border-transparent text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900/50'
-                }`}
-              >
-                <ImageIcon className="w-4 h-4" />
-                <span>{copy.tabs.imageToPdf}</span>
-              </button>
-
-              <button
-                id="tab-history"
-                type="button"
-                onClick={() => setActiveTab('history')}
-                className={`py-3 px-3.5 text-xs font-semibold flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
-                  activeTab === 'history'
-                    ? 'border-amber-500 text-amber-300 bg-amber-950/20'
-                    : 'border-transparent text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900/50'
-                }`}
-              >
-                <History className="w-4 h-4 text-amber-400" />
-                <span>{copy.tabs.history}</span>
-              </button>
-            </div>
+          <div className="flex items-center gap-1 overflow-x-auto">
+            {(
+              [
+                ['merge', 'tab-merge', Combine, copy.tabs.merge],
+                ['split', 'tab-split', Scissors, copy.tabs.split],
+                ['compress', 'tab-compress', Minimize2, copy.tabs.compress],
+                ['rotate', 'tab-rotate', RotateCw, copy.tabs.rotate],
+                ['image_to_pdf', 'tab-image-to-pdf', ImageIcon, copy.tabs.imageToPdf],
+                ['history', 'tab-history', History, copy.tabs.history],
+              ] as const
+            ).map(([tabKey, tabId, Icon, label]) => {
+              const isActive = activeTab === tabKey;
+              return (
+                <button
+                  key={tabKey}
+                  id={tabId}
+                  type="button"
+                  onClick={() => setActiveTab(tabKey)}
+                  className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors ${
+                    isActive
+                      ? 'border-fg font-medium text-fg'
+                      : 'border-transparent text-muted hover:text-fg'
+                  }`}
+                >
+                  <Icon className="size-3.5 shrink-0" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* Main Content Area */}
-        <div id="main-content" className="flex-1 w-full px-5 py-6 space-y-6">
+        <div id="main-content" className="flex-1 w-full pt-6 space-y-6">
           {/* Floating Notification Toast */}
           {notification && (
             <div
@@ -1113,14 +1029,6 @@ export default function PdfToolsApp() {
               onNavigateTab={(tab) => setActiveTab(tab)}
             />
           )}
-        </div>
-
-        {/* Workspace Footer */}
-        <div
-          id="app-footer"
-          className="border-t border-neutral-800/80 py-3 px-5 text-center text-xs text-neutral-500"
-        >
-          {copy.footer}
         </div>
       </div>
 

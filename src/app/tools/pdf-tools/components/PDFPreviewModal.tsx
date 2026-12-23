@@ -212,11 +212,10 @@ export const PDFPreviewModal: React.FC<PDFPreviewModalProps> = ({ item, onClose 
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3 border-t border-neutral-800 bg-neutral-950/60 flex items-center justify-between text-xs text-neutral-500">
-          <span>{copy.clientSideNote}</span>
+        <div className="px-6 py-3 border-t border-neutral-800 bg-neutral-950/60 flex items-center justify-end text-xs">
           <button
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-medium transition-colors"
+            className="px-4 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-medium transition-colors cursor-pointer"
           >
             {copy.close}
           </button>

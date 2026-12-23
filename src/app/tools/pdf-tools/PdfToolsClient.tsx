@@ -8,7 +8,7 @@ import { pickLocalized } from "@/lib/i18n";
 function LoadingFallback() {
   const { t } = useLanguage();
   return (
-    <div className="rounded-2xl border border-line p-10 text-center text-sm text-muted">
+    <div className="rounded-lg border border-line p-10 text-center text-sm text-muted">
       {t.tools.loadingPdfTools}
     </div>
   );
@@ -26,15 +26,15 @@ export default function PdfToolsClient() {
   const title = toolMeta ? pickLocalized(toolMeta.title, locale) : "PDF Tools";
   const description = toolMeta
     ? pickLocalized(toolMeta.description, locale)
-    : "Merge, split, compress, rotate PDFs, and convert images to PDF locally in your browser.";
+    : "Merge, split, compress, rotate PDFs, and convert images to PDF.";
 
   return (
     <>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <h1>{title}</h1>
         <p className="text-sm text-muted">{description}</p>
       </div>
-      <div className="mt-8 lg:-mx-20 xl:-mx-32">
+      <div className="mt-8 lg:-mx-12">
         <PdfToolsApp />
       </div>
     </>

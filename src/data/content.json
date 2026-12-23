@@ -77,9 +77,9 @@
         "de": "PDF-Werkzeuge"
       },
       "description": {
-        "en": "Merge, split, compress, rotate PDFs, and convert images to PDF locally in your browser.",
-        "tr": "PDF birleştirme, bölme, sıkıştırma, döndürme ve fotoğraftan PDF oluşturma — tamamen tarayıcınızda.",
-        "de": "PDFs zusammenfügen, teilen, komprimieren, drehen und Bilder lokal im Browser in PDF umwandeln."
+        "en": "Merge, split, compress, rotate PDFs, and convert images to PDF.",
+        "tr": "PDF birleştirme, bölme, sıkıştırma, döndürme ve fotoğraftan PDF oluşturma.",
+        "de": "PDFs zusammenfügen, teilen, komprimieren, drehen und Bilder in PDF umwandeln."
       },
       "kind": "builtin"
     },
@@ -91,9 +91,9 @@
         "de": "Küchen-Tracker"
       },
       "description": {
-        "en": "Track pantry inventory, expiry dates, opened items, and shopping lists locally in your browser.",
-        "tr": "Dolap ve kiler envanteri, son kullanma tarihi, açılan ürün ve alışveriş listesi takibi — tamamen tarayıcınızda.",
-        "de": "Behalte Vorräte, Haltbarkeitsdaten, geöffnete Produkte und Einkaufslisten lokal im Browser im Blick."
+        "en": "Track pantry inventory, expiry dates, opened items, and shopping lists.",
+        "tr": "Dolap envanteri, son kullanma tarihi, açılan ürünler ve alışveriş listesi takibi.",
+        "de": "Vorräte, Haltbarkeitsdaten, geöffnete Produkte und Einkaufslisten im Blick behalten."
       },
       "kind": "builtin"
     }

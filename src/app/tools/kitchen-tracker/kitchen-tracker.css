@@ -1,37 +1,64 @@
 /* ==========================================================================
-   Scoped Theme & Utility Styles for Kitchen Tracker (Mutfak Takip)
-   Scoped to .kitchen-tracker-scope so --bg and --accent never collide
-   with the main site's globals.css variables.
+   Unified Minimalist Styles for Kitchen Tracker
+   Inherits exact site tokens (--color-bg, --color-fg, --color-muted,
+   --color-line, --color-accent) in both light and dark modes so the tool
+   feels completely native to kagankacar-site.
    ========================================================================== */
 
 .kitchen-tracker-scope {
-  --sat: env(safe-area-inset-top, 0px);
-  --sab: env(safe-area-inset-bottom, 0px);
-  --sal: env(safe-area-inset-left, 0px);
-  --sar: env(safe-area-inset-right, 0px);
-  --bg: #F8F7F4;
-  --ink: #1A1A1A;
-  --accent: #10B981;
-  --danger: #EF4444;
-  --warning: #F59E0B;
-  --border: rgba(26, 26, 26, 0.08);
-  --border-strong: rgba(26, 26, 26, 0.16);
-  --ink-faint: rgba(26, 26, 26, 0.55);
+  --bg: var(--color-bg);
+  --ink: var(--color-fg);
+  --ink-faint: var(--color-muted);
+  --border: var(--color-line);
+  --border-strong: color-mix(in srgb, var(--color-fg) 22%, var(--color-bg));
+  --accent: var(--color-accent);
+  --danger: #dc2626;
+  --warning: #d97706;
+  font-family: inherit;
+  color: var(--color-fg);
 }
 
 .dark .kitchen-tracker-scope {
-  --bg: #121212;
-  --ink: #F8F7F4;
-  --accent: #34D399;
-  --danger: #F87171;
-  --warning: #FBBF24;
-  --border: rgba(248, 247, 244, 0.12);
-  --border-strong: rgba(248, 247, 244, 0.24);
-  --ink-faint: rgba(248, 247, 244, 0.55);
+  --danger: #f87171;
+  --warning: #fbbf24;
 }
 
+/* Use site sans font with tabular numbers instead of jarring mono font everywhere */
 .kitchen-tracker-scope .font-mono-meta {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tone down heavy shadows and playful bounces */
+.kitchen-tracker-scope .animate-bounce,
+.kitchen-tracker-scope .animate-pulse {
+  animation: none !important;
+}
+
+.kitchen-tracker-scope .shadow-xl,
+.kitchen-tracker-scope .shadow-lg,
+.kitchen-tracker-scope .shadow-md,
+.kitchen-tracker-scope .shadow-sm,
+.kitchen-tracker-scope .shadow-xs,
+.kitchen-tracker-scope .shadow-2xs {
+  box-shadow: none !important;
+}
+
+/* Harmonize bright purple/indigo/emerald buttons inside modals/subcomponents with site monochrome CTA */
+.kitchen-tracker-scope .bg-emerald-600,
+.kitchen-tracker-scope .bg-emerald-500,
+.kitchen-tracker-scope .bg-purple-600,
+.kitchen-tracker-scope .bg-indigo-600 {
+  background-color: var(--color-fg) !important;
+  color: var(--color-bg) !important;
+}
+
+.kitchen-tracker-scope .hover\:bg-emerald-700:hover,
+.kitchen-tracker-scope .hover\:bg-emerald-600:hover,
+.kitchen-tracker-scope .hover\:bg-purple-700:hover,
+.kitchen-tracker-scope .hover\:bg-indigo-700:hover {
+  background-color: color-mix(in srgb, var(--color-fg) 88%, var(--color-bg)) !important;
+  color: var(--color-bg) !important;
 }
 
 .kitchen-tracker-scope input[type="date"] {

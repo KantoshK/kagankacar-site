@@ -1,10 +1,10 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useLanguage } from '@/components/LanguageProvider';
-import { 
-  PantryItem, 
-  StorageLocation, 
-  ProductCategory, 
-  ExpiryUrgency 
+import {
+  PantryItem,
+  StorageLocation,
+  ProductCategory,
+  ExpiryUrgency,
 } from '../types';
 import { PantryCard } from './PantryCard';
 import { getAllCategories } from '../data/staples';
@@ -15,20 +15,19 @@ import {
   getUnitLabel,
   getDateLocaleTag,
 } from '../utils/kitchenI18n';
-import { 
-  loadUserPreferences, 
-  saveUserPreferences, 
-  SortOption 
+import {
+  loadUserPreferences,
+  saveUserPreferences,
+  SortOption,
 } from '../utils/storage';
-import { sound } from '../utils/sound';
-import { 
-  LayoutGrid, 
-  ListFilter, 
-  Plus, 
-  PackageOpen, 
-  Refrigerator, 
-  Snowflake, 
-  Archive, 
+import {
+  LayoutGrid,
+  ListFilter,
+  Plus,
+  PackageOpen,
+  Refrigerator,
+  Snowflake,
+  Archive,
   Box,
   Trash2,
   Edit3,
@@ -37,7 +36,7 @@ import {
   X,
   ChevronDown,
   ChevronUp,
-  SlidersHorizontal
+  SlidersHorizontal,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -82,33 +81,34 @@ const PANTRY_LIST_TEXT = {
     searchFound: (n: number) => `${n} ${n === 1 ? 'item' : 'items'} found`,
     resetSearch: 'Reset Search',
     totalItems: 'Total Items',
-    urgentShort: 'Urgent',
+    urgentShort: 'Use Soon',
     urgentFull: 'Use Soon',
     freshnessRate: 'Freshness',
     filter: 'Filter',
     clearFiltersTitle: 'Reset Filters',
     clearFilters: 'Clear',
-    sortExpiryAsc: '📅 Expiry: Soonest',
-    sortExpiryDesc: '📅 Expiry: Latest',
-    sortNameAsc: '🔤 Name: A-Z',
-    sortNameDesc: '🔤 Name: Z-A',
-    sortCreatedDesc: '🆕 Recently Added',
+    sortExpiryAsc: 'Expiry: Soonest',
+    sortExpiryDesc: 'Expiry: Latest',
+    sortNameAsc: 'Name: A–Z',
+    sortNameDesc: 'Name: Z–A',
+    sortCreatedDesc: 'Recently Added',
     gridView: 'Grid View',
     listView: 'List View',
     locationSection: 'Storage Location',
     statusSection: 'Freshness & Status',
     allStatuses: 'All Statuses',
-    statusExpired: '⚠️ Expired',
-    statusUrgent: '🚨 Urgent (0–2 Days)',
-    statusWarning: '⏳ Soon (3–7 Days)',
-    statusFresh: '✅ Fresh',
+    statusExpired: 'Expired',
+    statusUrgent: 'Urgent (0–2 Days)',
+    statusWarning: 'Soon (3–7 Days)',
+    statusFresh: 'Fresh',
     categorySection: 'Category',
     allCategories: 'All Categories',
     emptySearchTitle: 'No Matching Items Found',
     emptyFilterTitle: 'No Items in This Filter',
     emptySearchBody: (q: string) => `No items found matching "${q}".`,
-    emptyFilterBody: 'Add groceries from your shopping trip to start tracking freshness and expiry dates.',
-    emptyAddBtn: 'ADD ITEM',
+    emptyFilterBody:
+      'Add groceries from your shopping trip to start tracking freshness and expiry dates.',
+    emptyAddBtn: 'Add Item',
     colItem: 'Item',
     colLocation: 'Location',
     colQuantity: 'Quantity',
@@ -125,7 +125,8 @@ const PANTRY_LIST_TEXT = {
     doneLabel: 'Done',
     deleteTitle: 'Delete',
     bottomCtaTitle: 'Add More Items to Your Pantry?',
-    bottomCtaBody: 'Add newly bought groceries to easily track expiry dates and freshness.',
+    bottomCtaBody:
+      'Add newly bought groceries to easily track expiry dates and freshness.',
     bottomCtaBtn: 'Add Item',
   },
   tr: {
@@ -135,33 +136,34 @@ const PANTRY_LIST_TEXT = {
     searchFound: (n: number) => `${n} ürün bulundu`,
     resetSearch: 'Aramayı Sıfırla',
     totalItems: 'Toplam Ürün',
-    urgentShort: 'Acil Tüketim',
+    urgentShort: 'Acil',
     urgentFull: 'Acil Tüketilmeli',
     freshnessRate: 'Tazelik Oranı',
     filter: 'Filtrele',
     clearFiltersTitle: 'Filtreleri Sıfırla',
     clearFilters: 'Temizle',
-    sortExpiryAsc: '📅 SKT: En Acil',
-    sortExpiryDesc: '📅 SKT: En Uzak',
-    sortNameAsc: '🔤 İsim: A-Z',
-    sortNameDesc: '🔤 İsim: Z-A',
-    sortCreatedDesc: '🆕 Son Eklenen',
+    sortExpiryAsc: 'SKT: En Acil',
+    sortExpiryDesc: 'SKT: En Uzak',
+    sortNameAsc: 'İsim: A–Z',
+    sortNameDesc: 'İsim: Z–A',
+    sortCreatedDesc: 'Son Eklenen',
     gridView: 'Grid Görünümü',
     listView: 'Liste Görünümü',
     locationSection: 'Dolap / Konum',
     statusSection: 'Tazelik & Durum',
     allStatuses: 'Tüm Durumlar',
-    statusExpired: '⚠️ Tarihi Geçti',
-    statusUrgent: '🚨 Acil (0-2 Gün)',
-    statusWarning: '⏳ Yaklaşan (3-7 Gün)',
-    statusFresh: '✅ Taze',
+    statusExpired: 'Tarihi Geçti',
+    statusUrgent: 'Acil (0–2 Gün)',
+    statusWarning: 'Yaklaşan (3–7 Gün)',
+    statusFresh: 'Taze',
     categorySection: 'Kategori',
     allCategories: 'Tüm Kategoriler',
     emptySearchTitle: 'Aramaya Uygun Ürün Bulunamadı',
     emptyFilterTitle: 'Bu Filtrede Ürün Yok',
     emptySearchBody: (q: string) => `"${q}" kriterine uyan ürün bulunamadı.`,
-    emptyFilterBody: 'Market alışverişinizden aldığınız ürünleri ekleyerek takibi başlatın.',
-    emptyAddBtn: 'ÜRÜN EKLE',
+    emptyFilterBody:
+      'Market alışverişinizden aldığınız ürünleri ekleyerek takibi başlatın.',
+    emptyAddBtn: 'Ürün Ekle',
     colItem: 'Ürün',
     colLocation: 'Konum',
     colQuantity: 'Miktar',
@@ -178,7 +180,8 @@ const PANTRY_LIST_TEXT = {
     doneLabel: 'Bitti',
     deleteTitle: 'Sil',
     bottomCtaTitle: 'Dolabınıza Yeni Ürün Eklensin mi?',
-    bottomCtaBody: 'Yeni aldığınız gıdaları ekleyerek son kullanma tarihlerini ve tazeliğini kolayca takip edin.',
+    bottomCtaBody:
+      'Yeni aldığınız gıdaları ekleyerek son kullanma tarihlerini ve tazeliğini kolayca takip edin.',
     bottomCtaBtn: 'Ürün Ekle',
   },
   de: {
@@ -194,27 +197,28 @@ const PANTRY_LIST_TEXT = {
     filter: 'Filtern',
     clearFiltersTitle: 'Filter zurücksetzen',
     clearFilters: 'Zurücksetzen',
-    sortExpiryAsc: '📅 MHD: Am dringendsten',
-    sortExpiryDesc: '📅 MHD: Am längsten',
-    sortNameAsc: '🔤 Name: A-Z',
-    sortNameDesc: '🔤 Name: Z-A',
-    sortCreatedDesc: '🆕 Zuletzt hinzugefügt',
+    sortExpiryAsc: 'MHD: Am dringendsten',
+    sortExpiryDesc: 'MHD: Am längsten',
+    sortNameAsc: 'Name: A–Z',
+    sortNameDesc: 'Name: Z–A',
+    sortCreatedDesc: 'Zuletzt hinzugefügt',
     gridView: 'Kachelansicht',
     listView: 'Listenansicht',
     locationSection: 'Lagerort',
     statusSection: 'Frische & Status',
     allStatuses: 'Alle Status',
-    statusExpired: '⚠️ Abgelaufen',
-    statusUrgent: '🚨 Dringend (0–2 Tage)',
-    statusWarning: '⏳ Bald (3–7 Tage)',
-    statusFresh: '✅ Frisch',
+    statusExpired: 'Abgelaufen',
+    statusUrgent: 'Dringend (0–2 Tage)',
+    statusWarning: 'Bald (3–7 Tage)',
+    statusFresh: 'Frisch',
     categorySection: 'Kategorie',
     allCategories: 'Alle Kategorien',
     emptySearchTitle: 'Keine passenden Artikel gefunden',
     emptyFilterTitle: 'Keine Artikel in diesem Filter',
     emptySearchBody: (q: string) => `Keine Artikel gefunden für "${q}".`,
-    emptyFilterBody: 'Füge deine Einkäufe hinzu, um Frische und Haltbarkeit einfach im Blick zu behalten.',
-    emptyAddBtn: 'ARTIKEL HINZUFÜGEN',
+    emptyFilterBody:
+      'Füge deine Einkäufe hinzu, um Frische und Haltbarkeit einfach im Blick zu behalten.',
+    emptyAddBtn: 'Artikel hinzufügen',
     colItem: 'Artikel',
     colLocation: 'Lagerort',
     colQuantity: 'Menge',
@@ -231,7 +235,8 @@ const PANTRY_LIST_TEXT = {
     doneLabel: 'Fertig',
     deleteTitle: 'Löschen',
     bottomCtaTitle: 'Weitere Artikel zum Vorrat hinzufügen?',
-    bottomCtaBody: 'Füge neu gekaufte Lebensmittel hinzu, um Haltbarkeit und Frische leicht im Blick zu behalten.',
+    bottomCtaBody:
+      'Füge neu gekaufte Lebensmittel hinzu, um Haltbarkeit und Frische leicht im Blick zu behalten.',
     bottomCtaBtn: 'Artikel hinzufügen',
   },
 } as const;
@@ -291,7 +296,7 @@ export const PantryList: React.FC<PantryListProps> = ({
   };
 
   useEffect(() => {
-    const handleSync = () => setCategoriesVersion(v => v + 1);
+    const handleSync = () => setCategoriesVersion((v) => v + 1);
     window.addEventListener('taze_categories_updated', handleSync);
     window.addEventListener('storage', handleSync);
     return () => {
@@ -300,7 +305,7 @@ export const PantryList: React.FC<PantryListProps> = ({
     };
   }, []);
 
-  const activeItems = useMemo(() => items.filter(i => i.status === 'active'), [items]);
+  const activeItems = useMemo(() => items.filter((i) => i.status === 'active'), [items]);
 
   // Counts for filters based on effective expiration (considering opened status)
   const counts = useMemo(() => {
@@ -309,7 +314,7 @@ export const PantryList: React.FC<PantryListProps> = ({
     let warning = 0;
     let fresh = 0;
 
-    activeItems.forEach(item => {
+    activeItems.forEach((item) => {
       const info = getItemExpiryInfo(item, locale);
       if (info.urgency === 'expired') expired++;
       else if (info.urgency === 'urgent') urgent++;
@@ -320,12 +325,20 @@ export const PantryList: React.FC<PantryListProps> = ({
     return { total: activeItems.length, expired, urgent, warning, fresh };
   }, [activeItems, locale]);
 
+  const urgentCount = counts.urgent + counts.expired;
+  const freshnessPercent =
+    counts.total > 0 ? `${Math.round((counts.fresh / counts.total) * 100)}%` : '100%';
+  const activeFilterCount =
+    (selectedLocation !== 'all' ? 1 : 0) +
+    (selectedCategory !== 'all' ? 1 : 0) +
+    (selectedUrgency !== 'all' ? 1 : 0);
+
   // Filter and sort items
   const filteredItems = useMemo(() => {
     const qNorm = normalizeSearch(searchQuery.trim());
 
     return activeItems
-      .filter(item => {
+      .filter((item) => {
         if (qNorm) {
           const nameNorm = normalizeSearch(item.name);
           const brandNorm = normalizeSearch(item.brand);
@@ -381,32 +394,87 @@ export const PantryList: React.FC<PantryListProps> = ({
         }
         return 0;
       });
-  }, [activeItems, selectedLocation, selectedCategory, selectedUrgency, searchQuery, sortBy, locale, localeTag]);
+  }, [
+    activeItems,
+    selectedLocation,
+    selectedCategory,
+    selectedUrgency,
+    searchQuery,
+    sortBy,
+    locale,
+    localeTag,
+  ]);
 
-  const locationTabs: { id: StorageLocation | 'all'; label: string; shortLabel: string; icon: LucideIcon; count: number }[] = [
-    { id: 'all', label: copy.allLocationsLabel, shortLabel: copy.allLocationsShort, icon: Box, count: counts.total },
-    { id: 'fridge', label: getLocationLabel('fridge', locale), shortLabel: getLocationLabel('fridge', locale), icon: Refrigerator, count: activeItems.filter(i => i.storageLocation === 'fridge').length },
-    { id: 'freezer', label: getLocationLabel('freezer', locale), shortLabel: getLocationLabel('freezer', locale), icon: Snowflake, count: activeItems.filter(i => i.storageLocation === 'freezer').length },
-    { id: 'pantry', label: getLocationLabel('pantry', locale), shortLabel: getLocationLabel('pantry', locale), icon: Archive, count: activeItems.filter(i => i.storageLocation === 'pantry').length },
-    { id: 'other', label: getLocationLabel('other', locale), shortLabel: getLocationLabel('other', locale), icon: Box, count: activeItems.filter(i => i.storageLocation === 'other').length },
+  const handleResetFilters = () => {
+    onLocationChange('all');
+    handleCategoryChange('all');
+    handleUrgencyChange('all');
+  };
+
+  const locationTabs: {
+    id: StorageLocation | 'all';
+    label: string;
+    shortLabel: string;
+    icon: LucideIcon;
+    count: number;
+  }[] = [
+    {
+      id: 'all',
+      label: copy.allLocationsLabel,
+      shortLabel: copy.allLocationsShort,
+      icon: Box,
+      count: counts.total,
+    },
+    {
+      id: 'fridge',
+      label: getLocationLabel('fridge', locale),
+      shortLabel: getLocationLabel('fridge', locale),
+      icon: Refrigerator,
+      count: activeItems.filter((i) => i.storageLocation === 'fridge').length,
+    },
+    {
+      id: 'freezer',
+      label: getLocationLabel('freezer', locale),
+      shortLabel: getLocationLabel('freezer', locale),
+      icon: Snowflake,
+      count: activeItems.filter((i) => i.storageLocation === 'freezer').length,
+    },
+    {
+      id: 'pantry',
+      label: getLocationLabel('pantry', locale),
+      shortLabel: getLocationLabel('pantry', locale),
+      icon: Archive,
+      count: activeItems.filter((i) => i.storageLocation === 'pantry').length,
+    },
+    {
+      id: 'other',
+      label: getLocationLabel('other', locale),
+      shortLabel: getLocationLabel('other', locale),
+      icon: Box,
+      count: activeItems.filter((i) => i.storageLocation === 'other').length,
+    },
   ];
 
   return (
     <div className="space-y-6 pb-4 sm:pb-6">
       {/* Active Search Notification Banner */}
       {searchQuery.trim() && (
-        <div className="flex items-center justify-between p-3.5 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl text-xs text-emerald-900 dark:text-emerald-200 shadow-2xs">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Search className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+        <div className="flex items-center justify-between px-3.5 py-2.5 rounded-lg border border-line bg-bg text-xs text-fg">
+          <div className="flex items-center gap-2 min-w-0">
+            <Search className="w-3.5 h-3.5 text-muted shrink-0" />
             <span className="truncate">
-              {copy.searchPrefix} <strong className="underline decoration-emerald-500/50">&ldquo;{searchQuery}&rdquo;</strong> — <strong>{copy.searchFound(filteredItems.length)}</strong>
+              <span className="text-muted">{copy.searchPrefix}</span>{' '}
+              <strong className="font-medium">&ldquo;{searchQuery}&rdquo;</strong> —{' '}
+              <span className="text-muted tabular-nums">
+                {copy.searchFound(filteredItems.length)}
+              </span>
             </span>
           </div>
           {onSearchChange && (
             <button
               type="button"
               onClick={() => onSearchChange('')}
-              className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 hover:underline shrink-0 ml-3 bg-emerald-100 dark:bg-emerald-900/60 px-2.5 py-1 rounded-lg cursor-pointer"
+              className="flex items-center gap-1 text-xs font-medium text-muted hover:text-fg border border-line hover:border-muted px-2.5 py-1 rounded-md transition-colors shrink-0 ml-3 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
               <span>{copy.resetSearch}</span>
@@ -414,60 +482,58 @@ export const PantryList: React.FC<PantryListProps> = ({
           )}
         </div>
       )}
-      {/* Top Summary Bar - Clean Balanced Stat Cards without Mobile Truncation */}
-      <section className="summary-bar grid grid-cols-3 gap-2 sm:gap-4 items-stretch">
-        <div className="flex flex-col justify-center p-2.5 sm:p-5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.03] border border-[var(--border)] transition-all">
-          <span className="font-mono-meta text-xl sm:text-3xl font-extrabold tracking-tight text-[var(--ink)] leading-none">
+
+      {/* Top Summary Stat Cards */}
+      <dl className="summary-bar grid grid-cols-3 gap-2.5 sm:gap-4">
+        <div className="rounded-lg border border-line bg-bg p-3.5 sm:p-4">
+          <dt className="text-xs text-muted truncate">{copy.totalItems}</dt>
+          <dd className="mt-1 text-2xl font-semibold tabular-nums text-fg">
             {counts.total}
-          </span>
-          <span className="font-mono-meta text-[10px] sm:text-xs uppercase tracking-tight sm:tracking-wider text-[var(--ink-faint)] mt-1.5 font-bold whitespace-nowrap overflow-visible">
-            {copy.totalItems}
-          </span>
+          </dd>
         </div>
 
-        <div className="flex flex-col justify-center p-2.5 sm:p-5 rounded-2xl bg-rose-500/[0.04] dark:bg-rose-500/[0.08] border border-rose-500/20 text-[var(--danger)] transition-all">
-          <span className="font-mono-meta text-xl sm:text-3xl font-extrabold tracking-tight leading-none">
-            {counts.urgent + counts.expired}
-          </span>
-          <span className="font-mono-meta text-[10px] sm:text-xs uppercase tracking-tight sm:tracking-wider text-[var(--danger)] mt-1.5 font-bold whitespace-nowrap overflow-visible">
+        <div className="rounded-lg border border-line bg-bg p-3.5 sm:p-4">
+          <dt className="text-xs text-muted truncate">
             <span className="sm:hidden">{copy.urgentShort}</span>
             <span className="hidden sm:inline">{copy.urgentFull}</span>
-          </span>
+          </dt>
+          <dd
+            className={`mt-1 text-2xl font-semibold tabular-nums ${
+              urgentCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-fg'
+            }`}
+          >
+            {urgentCount}
+          </dd>
         </div>
 
-        <div className="flex flex-col justify-center p-2.5 sm:p-5 rounded-2xl bg-emerald-500/[0.04] dark:bg-emerald-500/[0.08] border border-emerald-500/20 transition-all">
-          <span className="font-mono-meta text-xl sm:text-3xl font-extrabold tracking-tight text-emerald-600 dark:text-emerald-400 leading-none">
-            {counts.total > 0 ? `${Math.round((counts.fresh / counts.total) * 100)}%` : '100%'}
-          </span>
-          <span className="font-mono-meta text-[10px] sm:text-xs uppercase tracking-tight sm:tracking-wider text-emerald-700/80 dark:text-emerald-300/80 mt-1.5 font-bold whitespace-nowrap overflow-visible">
-            {copy.freshnessRate}
-          </span>
+        <div className="rounded-lg border border-line bg-bg p-3.5 sm:p-4">
+          <dt className="text-xs text-muted truncate">{copy.freshnessRate}</dt>
+          <dd className="mt-1 text-2xl font-semibold tabular-nums text-fg">
+            {freshnessPercent}
+          </dd>
         </div>
-      </section>
+      </dl>
 
       {/* Collapsible Filter & Sort Bar */}
-      <div className="bg-black/[0.02] dark:bg-white/[0.03] p-2 sm:p-2.5 rounded-2xl border border-[var(--border)] shadow-2xs space-y-3 overflow-hidden">
-        {/* Top Control Bar: Fully fills background width while staying strictly within bounds */}
-        <div className="flex items-center justify-between gap-1.5 sm:gap-2 w-full min-w-0">
+      <div className="rounded-lg border border-line bg-bg p-2.5 sm:p-3 space-y-3">
+        {/* Top Control Bar */}
+        <div className="flex items-center justify-between gap-2 w-full min-w-0">
           {/* Left: Filter Toggle Button */}
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => {
-                setIsFilterOpen(!isFilterOpen);
-                sound.playClick();
-              }}
-              className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border text-[11px] sm:text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                isFilterOpen || (selectedLocation !== 'all' || selectedCategory !== 'all' || selectedUrgency !== 'all')
-                  ? 'bg-[var(--ink)] text-[var(--bg)] border-[var(--ink)] shadow-xs'
-                  : 'bg-[var(--bg)] text-[var(--ink)] border-[var(--border)] hover:border-[var(--ink)]'
+              onClick={() => setIsFilterOpen(!isFilterOpen)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                isFilterOpen || activeFilterCount > 0
+                  ? 'bg-fg text-bg border-fg'
+                  : 'bg-bg text-muted border-line hover:border-muted hover:text-fg'
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
               <span>{copy.filter}</span>
-              {(selectedLocation !== 'all' || selectedCategory !== 'all' || selectedUrgency !== 'all') && (
-                <span className="w-4 h-4 rounded-full bg-emerald-500 text-white text-[9px] sm:text-[10px] font-extrabold flex items-center justify-center shrink-0">
-                  {(selectedLocation !== 'all' ? 1 : 0) + (selectedCategory !== 'all' ? 1 : 0) + (selectedUrgency !== 'all' ? 1 : 0)}
+              {activeFilterCount > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-bg/20 text-bg text-[10px] font-semibold tabular-nums shrink-0">
+                  {activeFilterCount}
                 </span>
               )}
               {isFilterOpen ? (
@@ -478,16 +544,11 @@ export const PantryList: React.FC<PantryListProps> = ({
             </button>
 
             {/* Clear Filters Button if active */}
-            {(selectedLocation !== 'all' || selectedCategory !== 'all' || selectedUrgency !== 'all') && (
+            {activeFilterCount > 0 && (
               <button
                 type="button"
-                onClick={() => {
-                  onLocationChange('all');
-                  handleCategoryChange('all');
-                  handleUrgencyChange('all');
-                  sound.playClick();
-                }}
-                className="flex items-center gap-0.5 text-[10px] sm:text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline px-1 py-1 cursor-pointer whitespace-nowrap shrink-0"
+                onClick={handleResetFilters}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-line text-xs font-medium text-muted hover:border-muted hover:text-fg transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 title={copy.clearFiltersTitle}
               >
                 <X className="w-3.5 h-3.5 shrink-0" />
@@ -496,12 +557,12 @@ export const PantryList: React.FC<PantryListProps> = ({
             )}
           </div>
 
-          {/* Center: Sort Dropdown - Fills available middle space */}
+          {/* Center: Sort Dropdown */}
           <div className="relative flex-1 min-w-0 flex items-center">
             <select
               value={sortBy}
               onChange={(e) => handleSortChange(e.target.value as SortOption)}
-              className="w-full pl-2 pr-6 sm:pl-2.5 sm:pr-7 py-1.5 sm:py-2 bg-[var(--bg)] text-[var(--ink)] text-[11px] sm:text-xs font-bold rounded-xl border border-[var(--border)] focus:outline-none focus:border-[var(--ink)] appearance-none cursor-pointer truncate"
+              className="w-full pl-2.5 pr-7 py-1.5 bg-bg text-fg text-xs font-medium rounded-md border border-line hover:border-muted focus:outline-none focus:border-fg appearance-none cursor-pointer truncate transition-colors"
             >
               <option value="expiry-asc">{copy.sortExpiryAsc}</option>
               <option value="expiry-desc">{copy.sortExpiryDesc}</option>
@@ -509,15 +570,19 @@ export const PantryList: React.FC<PantryListProps> = ({
               <option value="name-desc">{copy.sortNameDesc}</option>
               <option value="created-desc">{copy.sortCreatedDesc}</option>
             </select>
-            <ChevronDown className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 text-[var(--ink-faint)] pointer-events-none" />
+            <ChevronDown className="w-3.5 h-3.5 absolute right-2 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
           </div>
 
           {/* Right: View Mode Toggle */}
-          <div className="flex items-center border border-[var(--border)] rounded-xl overflow-hidden bg-[var(--bg)] shrink-0">
+          <div className="flex items-center border border-line rounded-md overflow-hidden bg-bg shrink-0">
             <button
               type="button"
               onClick={() => handleViewModeChange('grid')}
-              className={`p-1.5 sm:p-2 transition-colors cursor-pointer ${viewMode === 'grid' ? 'bg-[var(--ink)] text-[var(--bg)] font-bold' : 'text-[var(--ink-faint)] hover:text-[var(--ink)]'}`}
+              className={`p-1.5 transition-colors cursor-pointer ${
+                viewMode === 'grid'
+                  ? 'bg-fg text-bg'
+                  : 'text-muted hover:text-fg'
+              }`}
               title={copy.gridView}
               aria-label={copy.gridView}
             >
@@ -526,7 +591,11 @@ export const PantryList: React.FC<PantryListProps> = ({
             <button
               type="button"
               onClick={() => handleViewModeChange('table')}
-              className={`p-1.5 sm:p-2 transition-colors cursor-pointer ${viewMode === 'table' ? 'bg-[var(--ink)] text-[var(--bg)] font-bold' : 'text-[var(--ink-faint)] hover:text-[var(--ink)]'}`}
+              className={`p-1.5 transition-colors cursor-pointer ${
+                viewMode === 'table'
+                  ? 'bg-fg text-bg'
+                  : 'text-muted hover:text-fg'
+              }`}
               title={copy.listView}
               aria-label={copy.listView}
             >
@@ -535,15 +604,15 @@ export const PantryList: React.FC<PantryListProps> = ({
           </div>
         </div>
 
-        {/* Expandable Downward Filter Section */}
+        {/* Expandable Filter Section */}
         {isFilterOpen && (
-          <div className="pt-3.5 border-t border-[var(--border)] space-y-4 animate-fade-in">
+          <div className="pt-3 border-t border-line space-y-4">
             {/* 1. Storage Location Pills */}
             <div>
-              <label className="block text-[10px] font-mono-meta font-bold uppercase tracking-wider text-[var(--ink-faint)] mb-2">
+              <label className="block text-xs text-muted mb-2">
                 {copy.locationSection}
               </label>
-              <div className="flex flex-wrap gap-1.5 sm:gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {locationTabs.map((tab) => {
                   const Icon = tab.icon;
                   const isSelected = selectedLocation === tab.id;
@@ -551,21 +620,20 @@ export const PantryList: React.FC<PantryListProps> = ({
                     <button
                       type="button"
                       key={tab.id}
-                      onClick={() => {
-                        onLocationChange(tab.id);
-                        sound.playClick();
-                      }}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                      onClick={() => onLocationChange(tab.id)}
+                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
                         isSelected
-                          ? 'bg-[var(--ink)] text-[var(--bg)] border-[var(--ink)] shadow-2xs'
-                          : 'bg-[var(--bg)] text-[var(--ink)] border-[var(--border)] hover:border-[var(--ink)]'
+                          ? 'bg-fg text-bg border-fg'
+                          : 'bg-bg text-muted border-line hover:border-muted hover:text-fg'
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5" />
                       <span>{tab.shortLabel}</span>
-                      <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
-                        isSelected ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-white/10 text-[var(--ink-faint)]'
-                      }`}>
+                      <span
+                        className={`text-[11px] tabular-nums ${
+                          isSelected ? 'text-bg/75' : 'text-muted'
+                        }`}
+                      >
                         {tab.count}
                       </span>
                     </button>
@@ -574,15 +642,17 @@ export const PantryList: React.FC<PantryListProps> = ({
               </div>
             </div>
 
-            {/* 2. Urgency Status Badges */}
+            {/* 2. Urgency Status Pills */}
             <div>
-              <label className="block text-[10px] font-mono-meta font-bold uppercase tracking-wider text-[var(--ink-faint)] mb-2">
+              <label className="block text-xs text-muted mb-2">
                 {copy.statusSection}
               </label>
-              <div className="flex flex-wrap gap-1.5 sm:gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {[
                   { id: 'all', label: copy.allStatuses, count: counts.total },
-                  ...(counts.expired > 0 ? [{ id: 'expired', label: copy.statusExpired, count: counts.expired }] : []),
+                  ...(counts.expired > 0
+                    ? [{ id: 'expired', label: copy.statusExpired, count: counts.expired }]
+                    : []),
                   { id: 'urgent', label: copy.statusUrgent, count: counts.urgent },
                   { id: 'warning', label: copy.statusWarning, count: counts.warning },
                   { id: 'fresh', label: copy.statusFresh, count: counts.fresh },
@@ -592,20 +662,19 @@ export const PantryList: React.FC<PantryListProps> = ({
                     <button
                       type="button"
                       key={status.id}
-                      onClick={() => {
-                        handleUrgencyChange(status.id as ExpiryUrgency | 'all');
-                        sound.playClick();
-                      }}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                      onClick={() => handleUrgencyChange(status.id as ExpiryUrgency | 'all')}
+                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
                         isSelected
-                          ? 'bg-[var(--ink)] text-[var(--bg)] border-[var(--ink)] shadow-2xs'
-                          : 'bg-[var(--bg)] text-[var(--ink)] border-[var(--border)] hover:border-[var(--ink)]'
+                          ? 'bg-fg text-bg border-fg'
+                          : 'bg-bg text-muted border-line hover:border-muted hover:text-fg'
                       }`}
                     >
                       <span>{status.label}</span>
-                      <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
-                        isSelected ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-white/10 text-[var(--ink-faint)]'
-                      }`}>
+                      <span
+                        className={`text-[11px] tabular-nums ${
+                          isSelected ? 'text-bg/75' : 'text-muted'
+                        }`}
+                      >
                         {status.count}
                       </span>
                     </button>
@@ -616,50 +685,50 @@ export const PantryList: React.FC<PantryListProps> = ({
 
             {/* 3. Category Pills */}
             <div>
-              <label className="block text-[10px] font-mono-meta font-bold uppercase tracking-wider text-[var(--ink-faint)] mb-2">
+              <label className="block text-xs text-muted mb-2">
                 {copy.categorySection}
               </label>
-              <div className="flex flex-wrap gap-1.5 sm:gap-2 max-h-48 overflow-y-auto pr-1">
+              <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto pr-1">
                 <button
                   type="button"
-                  onClick={() => {
-                    handleCategoryChange('all');
-                    sound.playClick();
-                  }}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                  onClick={() => handleCategoryChange('all')}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
                     selectedCategory === 'all'
-                      ? 'bg-[var(--ink)] text-[var(--bg)] border-[var(--ink)] shadow-2xs'
-                      : 'bg-[var(--bg)] text-[var(--ink)] border-[var(--border)] hover:border-[var(--ink)]'
+                      ? 'bg-fg text-bg border-fg'
+                      : 'bg-bg text-muted border-line hover:border-muted hover:text-fg'
                   }`}
                 >
                   <span>{copy.allCategories}</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
-                    selectedCategory === 'all' ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-white/10 text-[var(--ink-faint)]'
-                  }`}>
+                  <span
+                    className={`text-[11px] tabular-nums ${
+                      selectedCategory === 'all' ? 'text-bg/75' : 'text-muted'
+                    }`}
+                  >
                     {counts.total}
                   </span>
                 </button>
-                {getAllCategories(activeItems.map(i => i.category)).map((cat) => {
-                  const count = activeItems.filter(i => i.category === cat.name).length;
+                {getAllCategories(activeItems.map((i) => i.category)).map((cat) => {
+                  const count = activeItems.filter((i) => i.category === cat.name).length;
                   const isSelected = selectedCategory === cat.name;
                   return (
                     <button
                       type="button"
                       key={cat.name}
-                      onClick={() => {
-                        handleCategoryChange(cat.name);
-                        sound.playClick();
-                      }}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                      onClick={() => handleCategoryChange(cat.name)}
+                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer border ${
                         isSelected
-                          ? 'bg-[var(--ink)] text-[var(--bg)] border-[var(--ink)] shadow-2xs'
-                          : 'bg-[var(--bg)] text-[var(--ink)] border-[var(--border)] hover:border-[var(--ink)]'
+                          ? 'bg-fg text-bg border-fg'
+                          : 'bg-bg text-muted border-line hover:border-muted hover:text-fg'
                       }`}
                     >
-                      <span>{cat.icon || '📦'} {getCategoryLabel(cat.name, locale)}</span>
-                      <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
-                        isSelected ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-white/10 text-[var(--ink-faint)]'
-                      }`}>
+                      <span>
+                        {cat.icon || '📦'} {getCategoryLabel(cat.name, locale)}
+                      </span>
+                      <span
+                        className={`text-[11px] tabular-nums ${
+                          isSelected ? 'text-bg/75' : 'text-muted'
+                        }`}
+                      >
                         {count}
                       </span>
                     </button>
@@ -673,23 +742,31 @@ export const PantryList: React.FC<PantryListProps> = ({
 
       {/* Main Items Display (Grid or Compact Table) */}
       {filteredItems.length === 0 ? (
-        <div className="border border-[var(--border)] rounded-2xl p-8 text-center max-w-md mx-auto my-8">
-          <div className="w-10 h-10 mx-auto bg-transparent border border-[var(--border)] rounded-xl text-[var(--ink)] flex items-center justify-center mb-3">
+        <div className="rounded-lg border border-line bg-bg p-8 text-center max-w-md mx-auto my-8">
+          <div className="w-10 h-10 mx-auto rounded-md border border-line text-muted flex items-center justify-center mb-3">
             <PackageOpen className="w-5 h-5" />
           </div>
-          <h3 className="text-sm font-semibold text-[var(--ink)]">
+          <h3 className="text-sm font-semibold text-fg">
             {searchQuery ? copy.emptySearchTitle : copy.emptyFilterTitle}
           </h3>
-          <p className="text-xs text-[var(--ink-faint)] mt-1 mb-5">
-            {searchQuery
-              ? copy.emptySearchBody(searchQuery)
-              : copy.emptyFilterBody}
+          <p className="text-xs text-muted mt-1 mb-5">
+            {searchQuery ? copy.emptySearchBody(searchQuery) : copy.emptyFilterBody}
           </p>
-          <div className="flex items-center justify-center gap-2 font-mono-meta text-xs">
+          <div className="flex items-center justify-center gap-2 flex-wrap">
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line text-muted hover:border-muted hover:text-fg text-xs font-medium transition-colors cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>{copy.clearFilters}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onOpenAddModal}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[var(--ink)] text-[var(--bg)] hover:opacity-90 transition-opacity font-medium rounded-xl cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-fg text-bg hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{copy.emptyAddBtn}</span>
@@ -698,7 +775,7 @@ export const PantryList: React.FC<PantryListProps> = ({
         </div>
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filteredItems.map(item => (
+          {filteredItems.map((item) => (
             <PantryCard
               key={item.id}
               item={item}
@@ -714,79 +791,77 @@ export const PantryList: React.FC<PantryListProps> = ({
         </div>
       ) : (
         /* Compact Minimal Table View */
-        <div className="border border-[var(--border)] rounded-2xl overflow-hidden">
+        <div className="rounded-lg border border-line bg-bg overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[var(--border)] bg-transparent text-[var(--ink-faint)] font-mono-meta uppercase tracking-wider">
+              <thead className="border-b border-line text-muted text-[11px] font-medium">
                 <tr>
-                  <th className="px-4 py-2.5">{copy.colItem}</th>
-                  <th className="px-4 py-2.5">{copy.colLocation}</th>
-                  <th className="px-4 py-2.5">{copy.colQuantity}</th>
-                  <th className="px-4 py-2.5">{copy.colDate}</th>
-                  <th className="px-4 py-2.5">{copy.colStatus}</th>
-                  <th className="px-4 py-2.5 text-right">{copy.colActions}</th>
+                  <th className="px-4 py-2.5 font-medium">{copy.colItem}</th>
+                  <th className="px-4 py-2.5 font-medium">{copy.colLocation}</th>
+                  <th className="px-4 py-2.5 font-medium">{copy.colQuantity}</th>
+                  <th className="px-4 py-2.5 font-medium">{copy.colDate}</th>
+                  <th className="px-4 py-2.5 font-medium">{copy.colStatus}</th>
+                  <th className="px-4 py-2.5 font-medium text-right">{copy.colActions}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--border)]">
-                {filteredItems.map(item => {
+              <tbody className="divide-y divide-line">
+                {filteredItems.map((item) => {
                   const expiryInfo = getItemExpiryInfo(item, locale);
                   return (
-                    <tr 
-                      key={item.id}
-                      className="hover:bg-[var(--border)]/10 transition-colors"
-                    >
+                    <tr key={item.id} className="hover:bg-line/20 transition-colors">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2.5">
                           {item.imageUrl && (
                             <button
                               type="button"
                               onClick={() => onPreviewImage?.(item)}
-                              className="group/timg w-8 h-8 rounded-lg overflow-hidden bg-black/5 dark:bg-white/5 border border-[var(--border)] hover:border-emerald-500/60 shrink-0 cursor-zoom-in relative transition-transform active:scale-95"
+                              className="group/timg w-8 h-8 rounded-md overflow-hidden bg-line/30 border border-line hover:border-muted shrink-0 cursor-zoom-in relative transition-colors"
                               title={copy.zoomHint}
                             >
-                              <img 
-                                src={item.imageUrl} 
-                                alt={item.name} 
-                                className="w-full h-full object-cover group-hover/timg:scale-110 transition-transform duration-200"
+                              <img
+                                src={item.imageUrl}
+                                alt={item.name}
+                                className="w-full h-full object-cover group-hover/timg:scale-105 transition-transform duration-200"
                                 referrerPolicy="no-referrer"
                               />
                             </button>
                           )}
                           <div className="min-w-0">
-                            <p className="font-medium text-[var(--ink)] text-sm">
-                              {item.name}
-                            </p>
-                            <p className="text-[11px] font-mono-meta text-[var(--ink-faint)]">
-                              {item.brand ? `${item.brand} / ` : ''}{getCategoryLabel(item.category, locale)}
+                            <p className="font-medium text-fg text-sm">{item.name}</p>
+                            <p className="text-[11px] text-muted">
+                              {item.brand ? `${item.brand} / ` : ''}
+                              {getCategoryLabel(item.category, locale)}
                             </p>
                           </div>
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="text-[11px] font-mono-meta text-[var(--ink)]">
+                        <span className="text-xs text-fg">
                           {getLocationLabel(item.storageLocation, locale)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-mono-meta font-medium text-[var(--ink)]">
+                      <td className="px-4 py-3 font-medium tabular-nums text-fg">
                         {item.quantity} {getUnitLabel(item.unit, locale)}
                       </td>
-                      <td className="px-4 py-3 font-mono-meta text-[var(--ink)]">
+                      <td className="px-4 py-3 tabular-nums text-fg">
                         <div>
-                          <span>{copy.expShort} {formatTurkishDate(item.expiryDate, locale)}</span>
+                          <span>
+                            {copy.expShort} {formatTurkishDate(item.expiryDate, locale)}
+                          </span>
                           {item.openedDate && (
-                            <p className="text-[11px] text-amber-700 dark:text-amber-400 font-sans">
+                            <p className="text-[11px] text-amber-700 dark:text-amber-400">
                               {copy.openedShort} {formatTurkishDate(item.openedDate, locale)}
                             </p>
                           )}
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`inline-block px-2 py-0.5 rounded-[4px] text-[10px] font-mono-meta font-bold uppercase ${expiryInfo.tagClassName}`}>
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded text-[10px] font-medium uppercase ${expiryInfo.tagClassName}`}
+                        >
                           {expiryInfo.tagLabel}
                         </span>
-                        <p className="text-[11px] text-[var(--ink-faint)] mt-0.5">
-                          {expiryInfo.statusText}
-                        </p>
+                        <p className="text-[11px] text-muted mt-0.5">{expiryInfo.statusText}</p>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1.5">
@@ -794,17 +869,17 @@ export const PantryList: React.FC<PantryListProps> = ({
                             <button
                               type="button"
                               onClick={() => onToggleOpened(item)}
-                              className="p-1 border border-dashed border-[var(--border)] hover:border-[var(--ink)] text-[var(--ink)] transition-colors cursor-pointer"
+                              className="p-1.5 rounded-md border border-dashed border-line text-muted hover:border-muted hover:text-fg transition-colors cursor-pointer"
                               title={copy.markOpenedTitle}
                               aria-label={copy.markOpenedTitle}
                             >
-                              <PackageOpen className="w-3.5 h-3.5 text-[var(--accent)]" />
+                              <PackageOpen className="w-3.5 h-3.5" />
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={() => onAddToShoppingList(item)}
-                            className="p-1 border border-[var(--border)] hover:border-[var(--ink)] text-[var(--ink)] transition-colors cursor-pointer"
+                            className="p-1.5 rounded-md border border-line text-muted hover:border-muted hover:text-fg transition-colors cursor-pointer"
                             title={copy.addToListTitle}
                             aria-label={copy.addToListTitle}
                           >
@@ -813,7 +888,7 @@ export const PantryList: React.FC<PantryListProps> = ({
                           <button
                             type="button"
                             onClick={() => onEdit(item)}
-                            className="p-1 border border-[var(--border)] hover:text-[var(--ink)] text-[var(--ink-faint)] transition-colors cursor-pointer"
+                            className="p-1.5 rounded-md border border-line text-muted hover:border-muted hover:text-fg transition-colors cursor-pointer"
                             title={copy.editTitle}
                             aria-label={copy.editTitle}
                           >
@@ -822,7 +897,7 @@ export const PantryList: React.FC<PantryListProps> = ({
                           <button
                             type="button"
                             onClick={() => onConsume(item)}
-                            className="px-2 py-1 text-xs border border-[var(--border)] hover:border-[var(--ink)] text-[var(--ink)] font-medium transition-colors cursor-pointer"
+                            className="px-2.5 py-1 rounded-md text-xs font-medium border border-line text-muted hover:border-muted hover:text-fg transition-colors cursor-pointer"
                             title={copy.consumeTitle}
                           >
                             {copy.doneLabel}
@@ -830,7 +905,7 @@ export const PantryList: React.FC<PantryListProps> = ({
                           <button
                             type="button"
                             onClick={() => onDiscard(item)}
-                            className="p-1 border border-transparent hover:border-[var(--danger)] text-[var(--ink-faint)] hover:text-[var(--danger)] transition-colors hover:bg-rose-500/10 cursor-pointer"
+                            className="p-1.5 rounded-md border border-transparent text-muted hover:border-rose-500/40 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
                             title={copy.deleteTitle}
                             aria-label={copy.deleteTitle}
                           >
@@ -846,25 +921,22 @@ export const PantryList: React.FC<PantryListProps> = ({
           </div>
         </div>
       )}
-      {/* Bottom Action Section below listed items (Only visible when items exist) */}
+
+      {/* Bottom Action Section below listed items */}
       {filteredItems.length > 0 && (
-        <div className="mt-8 pt-6 border-t border-dashed border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-4 bg-black/[0.01] dark:bg-white/[0.02] p-4 sm:p-6 rounded-2xl">
+        <div className="mt-8 rounded-lg border border-line bg-bg p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-center sm:text-left">
-            <h4 className="text-sm font-bold text-[var(--ink)]">
-              {copy.bottomCtaTitle}
-            </h4>
-            <p className="text-xs text-[var(--ink-faint)] mt-0.5">
-              {copy.bottomCtaBody}
-            </p>
+            <h4 className="text-sm font-semibold text-fg">{copy.bottomCtaTitle}</h4>
+            <p className="text-xs text-muted mt-0.5">{copy.bottomCtaBody}</p>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap justify-center w-full sm:w-auto">
+          <div className="flex items-center gap-2 flex-wrap justify-center w-full sm:w-auto">
             <button
               type="button"
               onClick={onOpenAddModal}
-              className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold bg-[var(--ink)] text-[var(--bg)] hover:opacity-90 rounded-xl transition-all shadow-2xs active:scale-95 cursor-pointer"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium bg-fg text-bg hover:opacity-90 rounded-md transition-opacity cursor-pointer"
             >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <Plus className="w-3.5 h-3.5" />
               <span>{copy.bottomCtaBtn}</span>
             </button>
           </div>
@@ -873,4 +945,3 @@ export const PantryList: React.FC<PantryListProps> = ({
     </div>
   );
 };
-

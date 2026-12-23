@@ -221,17 +221,17 @@ export const PDFDropzone: React.FC<PDFDropzoneProps> = ({
           `}
         >
           {isDragging && dragReject ? (
-            <AlertCircle className="w-8 h-8 animate-bounce" />
+            <AlertCircle className="w-7 h-7" />
           ) : isDragging ? (
-            <UploadCloud className="w-8 h-8 animate-pulse" />
+            <UploadCloud className="w-7 h-7" />
           ) : (
-            <FileText className="w-8 h-8" />
+            <FileText className="w-7 h-7" />
           )}
         </div>
 
         {/* Primary Prompt */}
         <div className="space-y-1.5 max-w-md">
-          <h3 className="text-lg md:text-xl font-semibold tracking-tight text-neutral-100">
+          <h3 className="text-base md:text-lg font-medium tracking-tight text-neutral-100">
             {isDragging ? (
               dragReject ? (
                 <span className="text-rose-400">{copy.dragReject}</span>
@@ -246,34 +246,13 @@ export const PDFDropzone: React.FC<PDFDropzoneProps> = ({
           </h3>
 
           <p className="text-xs md:text-sm text-neutral-400 leading-relaxed">
-            {copy.subtitleBase}{' '}
-            {config.maxSizeInMB > 0
-              ? copy.subtitleMaxSize(config.maxSizeInMB)
-              : copy.subtitleUnlimited}
+            {copy.subtitleBase}
+            {config.maxSizeInMB > 0 ? ` ${copy.subtitleMaxSize(config.maxSizeInMB)}` : ''}
           </p>
         </div>
 
-        {/* Validation Specs / Badges & Google Drive CTA */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-800/80 border border-neutral-700 text-neutral-300 font-medium">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-            {copy.pdfOnlyBadge}
-          </span>
-
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-800/80 border border-neutral-700 text-neutral-300 font-medium">
-            <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-            {config.maxSizeInMB > 0
-              ? copy.maxSizeBadge(config.maxSizeInMB)
-              : copy.unlimitedBadge}
-          </span>
-
-          {config.verifyPdfHeader && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-800/80 border border-neutral-700 text-neutral-400 font-mono text-[11px]">
-              {copy.headerVerifyBadge}
-            </span>
-          )}
-
-          {onOpenGoogleDrive && (
+        {onOpenGoogleDrive && (
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs">
             <button
               id="btn-dropzone-gdrive"
               type="button"
@@ -281,13 +260,13 @@ export const PDFDropzone: React.FC<PDFDropzoneProps> = ({
                 e.stopPropagation();
                 onOpenGoogleDrive();
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-indigo-950/70 hover:bg-indigo-900 border border-indigo-700/80 text-indigo-200 font-medium transition-all shadow-sm cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-neutral-800 border border-neutral-700 text-neutral-200 font-medium transition-colors cursor-pointer"
             >
-              <HardDrive className="w-3.5 h-3.5 text-indigo-400" />
+              <HardDrive className="w-3.5 h-3.5" />
               <span>{copy.googleDriveButton}</span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

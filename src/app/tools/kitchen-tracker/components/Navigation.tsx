@@ -1,8 +1,5 @@
 import React from 'react';
-import { 
-  Package, 
-  ShoppingCart
-} from 'lucide-react';
+import { Package, ShoppingCart } from 'lucide-react';
 import { useLanguage } from '@/components/LanguageProvider';
 import { ActiveTab } from '../types';
 
@@ -17,15 +14,15 @@ interface NavigationProps {
 
 const NAV_TEXT = {
   en: {
-    pantry: 'Fridge & Pantry',
-    shopping: 'Shopping List',
+    pantry: 'Pantry',
+    shopping: 'Shopping list',
   },
   tr: {
     pantry: 'Dolabım & Kiler',
-    shopping: 'Alışveriş Listesi',
+    shopping: 'Alışveriş listesi',
   },
   de: {
-    pantry: 'Kühlschrank & Vorrat',
+    pantry: 'Vorrat',
     shopping: 'Einkaufsliste',
   },
 } as const;
@@ -34,6 +31,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   activeTab,
   onTabChange,
   shoppingCount,
+  pantryCount,
   urgentCount,
 }) => {
   const { locale } = useLanguage();
@@ -44,50 +42,50 @@ export const Navigation: React.FC<NavigationProps> = ({
       id: 'pantry' as ActiveTab,
       label: copy.pantry,
       icon: Package,
-      badge: urgentCount > 0 ? urgentCount : undefined,
+      count: pantryCount,
+      alert: urgentCount > 0,
     },
     {
       id: 'shopping' as ActiveTab,
       label: copy.shopping,
       icon: ShoppingCart,
-      badge: shoppingCount > 0 ? shoppingCount : undefined,
+      count: shoppingCount,
+      alert: false,
     },
   ];
 
   return (
-    <nav className="bg-[var(--bg)] border-b border-[var(--border)] transition-colors py-2.5 px-4 sm:px-8">
-      <div className="max-w-[1600px] mx-auto w-full flex items-center justify-between gap-4">
-        <div className="flex-1 flex items-center justify-center">
-          <div className="grid grid-cols-2 gap-2 w-full max-w-xl bg-black/5 dark:bg-white/5 p-1 rounded-2xl border border-[var(--border)]">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              return (
-                <button
-                  type="button"
-                  key={item.id}
-                  id={`nav-tab-${item.id}`}
-                  onClick={() => onTabChange(item.id)}
-                  className={`flex items-center justify-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-all cursor-pointer ${
-                    isActive
-                      ? 'bg-[var(--ink)] text-[var(--bg)] shadow-xs font-bold'
-                      : 'bg-transparent text-[var(--ink-faint)] hover:text-[var(--ink)] hover:bg-black/5 dark:hover:bg-white/5'
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[var(--accent)]' : 'text-current'}`} />
-                  <span className="truncate">{item.label}</span>
-                  {item.badge !== undefined && (
-                    <span className={`text-[10px] font-mono-meta px-1.5 sm:px-2 py-0.5 rounded-full font-bold shrink-0 ${
-                      isActive ? 'bg-[var(--bg)] text-[var(--ink)]' : 'bg-[var(--danger)] text-white'
-                    }`}>
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+    <nav className="border-b border-line">
+      <div className="flex items-center gap-1 overflow-x-auto">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              id={`nav-tab-${item.id}`}
+              type="button"
+              onClick={() => onTabChange(item.id)}
+              className={`flex cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors ${
+                isActive
+                  ? 'border-fg font-medium text-fg'
+                  : 'border-transparent text-muted hover:text-fg'
+              }`}
+            >
+              <Icon className="size-3.5 shrink-0" />
+              <span>{item.label}</span>
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[11px] tabular-nums ${
+                  item.alert
+                    ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                    : 'bg-line/70 text-muted'
+                }`}
+              >
+                {item.count}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </nav>
   );
