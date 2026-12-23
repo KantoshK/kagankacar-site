@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import Header from "@/components/Header";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { site } from "@/data/items";
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             © {new Date().getFullYear()} {site.name}
           </footer>
         </LanguageProvider>
+        <Analytics />
       </body>
     </html>
   );
