@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdminAuthenticated } from "@/lib/adminAuth";
+import { isAdminAuthenticated, verifySameOrigin } from "@/lib/adminAuth";
 import { readSiteContent, saveSiteContent } from "@/lib/contentStorage";
 import type { SiteContent } from "@/data/items";
 
 export const dynamic = "force-dynamic";
+const MAX_PAYLOAD_BYTES = 512 * 1024;
 
 export async function GET() {
   if (!(await isAdminAuthenticated())) {
@@ -20,13 +21,28 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   if (!(await isAdminAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  let rawText: string;
+  try {
+    rawText = await req.text();
+  } catch {
+    return NextResponse.json({ error: "Failed to read request body." }, { status: 400 });
+  }
+
+  if (Buffer.byteLength(rawText, "utf8") > MAX_PAYLOAD_BYTES) {
+    return NextResponse.json({ error: "Payload too large." }, { status: 413 });
+  }
+
   let body: { content?: SiteContent; commitMessage?: string };
   try {
-    body = (await req.json()) as { content?: SiteContent; commitMessage?: string };
+    body = JSON.parse(rawText) as { content?: SiteContent; commitMessage?: string };
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }

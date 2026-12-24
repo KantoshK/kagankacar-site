@@ -47,6 +47,24 @@ export const INITIAL_LOGS: ConsumptionLog[] = [];
 
 const BANNED_CATEGORIES = new Set(['saasd', 'zaa', 'asdasd', 'test', 'deneme']);
 
+function sanitizeImageUrl(url?: string): string | undefined {
+  if (typeof url !== 'string') return undefined;
+  const trimmed = url.trim();
+  if (!trimmed) return undefined;
+  if (/^data:image\/(png|jpe?g|webp|gif|avif);base64,/i.test(trimmed)) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return trimmed;
+    }
+  } catch {
+    // Reject malformed or unsupported schemes (e.g. javascript:, data:text/html)
+  }
+  return undefined;
+}
+
 export function loadPantryItems(): PantryItem[] {
   if (typeof window === 'undefined') return [];
   try {
@@ -61,11 +79,19 @@ export function loadPantryItems(): PantryItem[] {
     const items: PantryItem[] = JSON.parse(raw);
     let mutated = false;
     const sanitized = items.map(item => {
+      let next = item;
       if (item.category && BANNED_CATEGORIES.has(item.category.trim().toLowerCase())) {
         mutated = true;
-        return { ...item, category: 'Diğer' as const };
+        next = { ...next, category: 'Diğer' as const };
       }
-      return item;
+      if (item.imageUrl !== undefined) {
+        const safeImg = sanitizeImageUrl(item.imageUrl);
+        if (safeImg !== item.imageUrl) {
+          mutated = true;
+          next = { ...next, imageUrl: safeImg };
+        }
+      }
+      return next;
     });
     if (mutated) {
       savePantryItems(sanitized);
@@ -163,7 +189,12 @@ export function importBackupJson(jsonString: string): boolean {
   try {
     const parsed = JSON.parse(jsonString);
     if (Array.isArray(parsed.pantryItems)) {
-      savePantryItems(parsed.pantryItems);
+      const sanitizedPantry = parsed.pantryItems.map((item: PantryItem) => ({
+        ...item,
+        status: item?.status || 'active',
+        imageUrl: sanitizeImageUrl(item?.imageUrl),
+      }));
+      savePantryItems(sanitizedPantry);
     }
     if (Array.isArray(parsed.shoppingItems)) {
       saveShoppingItems(parsed.shoppingItems);

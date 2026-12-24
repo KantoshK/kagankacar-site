@@ -1172,7 +1172,7 @@ export const SplitView: React.FC<SplitViewProps> = ({
               )}
 
               {/* Thumbnails Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                 {pages.map((p) => {
                   const isSelected = mode === 'every_page' || p.selected;
                   return (

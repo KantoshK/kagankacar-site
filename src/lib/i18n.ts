@@ -90,6 +90,11 @@ export type SiteMessages = {
     saveAll: string;
     saving: string;
     unsavedChanges: string;
+    undo: string;
+    redo: string;
+    discard: string;
+    discardedNotice: string;
+    itemDeleted: string;
     savedMessageGithub: string;
     savedMessageLocal: string;
     addProject: string;
@@ -197,6 +202,11 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       saveAll: "Save & Publish",
       saving: "Saving...",
       unsavedChanges: "Unsaved changes",
+      undo: "Undo",
+      redo: "Redo",
+      discard: "Discard",
+      discardedNotice: "Reverted to last saved version.",
+      itemDeleted: "Removed:",
       savedMessageGithub: "Committed to GitHub! Your deployment will update automatically.",
       savedMessageLocal: "Saved to local src/data/content.json.",
       addProject: "Add Project",
@@ -302,6 +312,11 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       saveAll: "Kaydet ve Yayınla",
       saving: "Kaydediliyor...",
       unsavedChanges: "Kaydedilmemiş değişiklikler var",
+      undo: "Geri Al",
+      redo: "Yinele",
+      discard: "Sıfırla",
+      discardedNotice: "Son kaydedilen sürüme dönüldü.",
+      itemDeleted: "Silindi:",
       savedMessageGithub: "GitHub'a commit edildi! Canlı site otomatik olarak güncellenecek.",
       savedMessageLocal: "Yerel src/data/content.json dosyasına kaydedildi.",
       addProject: "Proje Ekle",
@@ -407,6 +422,11 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       saveAll: "Speichern & Veröffentlichen",
       saving: "Wird gespeichert...",
       unsavedChanges: "Ungespeicherte Änderungen",
+      undo: "Rückgängig",
+      redo: "Wiederholen",
+      discard: "Verwerfen",
+      discardedNotice: "Auf die zuletzt gespeicherte Version zurückgesetzt.",
+      itemDeleted: "Entfernt:",
       savedMessageGithub: "Auf GitHub committet! Deine Live-Seite wird automatisch aktualisiert.",
       savedMessageLocal: "In lokaler src/data/content.json gespeichert.",
       addProject: "Projekt hinzufügen",

@@ -1021,7 +1021,7 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
           </div>
 
           {/* Category & Storage Location */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-3">
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -1034,7 +1034,7 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
                       setManagerTab('categories');
                       setIsManagerModalOpen(true);
                     }}
-                    className="text-[11px] text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-0.5 font-medium cursor-pointer"
+                    className="text-[11px] text-muted hover:text-fg hover:underline flex items-center gap-0.5 font-medium cursor-pointer"
                   >
                     <Settings className="w-3 h-3 shrink-0" />
                     <span>{copy.manage}</span>
@@ -1044,7 +1044,7 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsAddingCustomCategory(true)}
-                      className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-0.5 font-medium cursor-pointer"
+                      className="text-[11px] text-accent hover:underline flex items-center gap-0.5 font-medium cursor-pointer"
                     >
                       <Plus className="w-3 h-3 shrink-0" />
                       <span>{copy.add}</span>
@@ -1054,7 +1054,7 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
               </div>
 
               {isAddingCustomCategory ? (
-                <div className="space-y-1.5 p-2 bg-emerald-50/60 dark:bg-emerald-950/30 rounded-xl border border-emerald-200 dark:border-emerald-800">
+                <div className="space-y-1.5 p-2 bg-bg rounded-lg border border-line">
                   <div className="flex items-center gap-1.5">
                     <input
                       type="text"
@@ -1062,7 +1062,7 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
                       value={newCategoryInput}
                       onChange={(e) => setNewCategoryInput(e.target.value)}
                       placeholder={copy.newCategoryPlaceholder}
-                      className="flex-1 px-2.5 py-1.5 text-base sm:text-xs bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-lg border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-emerald-500"
+                      className="flex-1 px-2.5 py-1.5 text-base sm:text-xs bg-bg text-fg rounded-md border border-line focus:outline-none focus:border-accent"
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           e.preventDefault();
@@ -1073,7 +1073,7 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
                     <button
                       type="button"
                       onClick={() => handleCreateCustomCategory()}
-                      className="px-2.5 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-semibold hover:bg-emerald-700 cursor-pointer"
+                      className="px-2.5 py-1.5 bg-fg text-bg rounded-md text-xs font-medium hover:opacity-90 cursor-pointer"
                     >
                       {copy.add}
                     </button>
@@ -1083,7 +1083,7 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
                         setIsAddingCustomCategory(false);
                         setNewCategoryInput('');
                       }}
-                      className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg text-xs cursor-pointer"
+                      className="p-1.5 text-muted hover:text-fg rounded-md text-xs cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -1099,7 +1099,7 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
                       handleCategoryChange(e.target.value as ProductCategory);
                     }
                   }}
-                  className="w-full px-3.5 py-2.5 sm:py-2 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-base sm:text-xs rounded-xl border border-slate-200 dark:border-slate-700 focus:border-emerald-500 focus:outline-none cursor-pointer truncate"
+                  className="w-full px-3 py-2 bg-bg text-fg text-base sm:text-xs rounded-lg border border-line focus:border-accent focus:outline-none cursor-pointer truncate"
                 >
                   {categoriesList.map(c => (
                     <option key={c.name} value={c.name}>
@@ -1115,7 +1115,7 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 {copy.storageLocationLabel}
               </label>
-              <div className="grid grid-cols-4 gap-1 sm:gap-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                 {STORAGE_LOCATIONS.map(loc => {
                   const isSel = storageLocation === loc.id;
                   return (
@@ -1124,10 +1124,10 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
                       type="button"
                       onClick={() => setStorageLocation(loc.id)}
                       title={getLocationDescription(loc.id, locale)}
-                      className={`p-2 sm:p-1.5 rounded-xl text-[11px] sm:text-xs font-medium border text-center transition-all cursor-pointer truncate ${
+                      className={`px-2.5 py-2 rounded-lg text-xs font-medium border text-center transition-colors cursor-pointer whitespace-nowrap ${
                         isSel
-                          ? 'bg-emerald-600 text-white border-emerald-600 font-bold shadow-xs'
-                          : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+                          ? 'bg-fg text-bg border-fg'
+                          : 'bg-bg text-muted border-line hover:border-muted hover:text-fg'
                       }`}
                     >
                       {getLocationLabel(loc.id, locale)}
@@ -1256,7 +1256,7 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
               </div>
 
               {/* Quick Preset Buttons for Opened Shelf Life */}
-              <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 w-full">
+              <div className="flex flex-wrap items-center gap-1.5 py-0.5 w-full">
                 {copy.openedPresets.map(p => (
                   <button
                     key={p.days}

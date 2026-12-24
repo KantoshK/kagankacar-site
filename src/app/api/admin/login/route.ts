@@ -7,11 +7,16 @@ import {
   isAdminConfigured,
   recordFailedLogin,
   verifyAdminPassword,
+  verifySameOrigin,
 } from "@/lib/adminAuth";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   if (!isAdminConfigured()) {
     return NextResponse.json(
       { error: "ADMIN_PASSWORD is not configured on the server." },
