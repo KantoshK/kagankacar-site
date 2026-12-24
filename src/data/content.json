@@ -122,16 +122,22 @@
       "icon": "instagram"
     },
     {
-      "label": "LinkedIn",
-      "handle": "in/kagankacar",
-      "href": "https://linkedin.com/in/kagankacar",
-      "icon": "linkedin"
+      "label": "2. Instagram",
+      "handle": "@kagan.kilogolfnovember",
+      "href": "https://instagram.com/kagan.kilogolfnovember",
+      "icon": "instagram"
     },
     {
       "label": "GitHub",
       "handle": "KantoshK",
       "href": "https://github.com/KantoshK",
       "icon": "github"
+    },
+    {
+      "label": "LinkedIn",
+      "handle": "in/kagankacar",
+      "href": "https://linkedin.com/in/kagankacar",
+      "icon": "linkedin"
     }
   ]
 }
