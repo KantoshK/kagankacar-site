@@ -1,0 +1,161 @@
+/* ==========================================================================
+   Unified Minimalist Theme Bridge for SimDispatch
+   Maps SimDispatch surfaces, borders, text, and accents onto the site's exact
+   design tokens (--bg, --fg, --muted, --line, --accent) in Light & Dark modes.
+   ========================================================================== */
+
+.sim-dispatch-scope {
+  font-family: inherit;
+  color: var(--fg);
+}
+
+.sim-dispatch-scope .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Surface harmonization */
+.sim-dispatch-scope .bg-white,
+.sim-dispatch-scope .bg-\[\#FFFFFF\] {
+  background-color: var(--bg) !important;
+}
+
+.sim-dispatch-scope .bg-\[\#F4F6F9\],
+.sim-dispatch-scope .bg-\[\#F8FAFC\],
+.sim-dispatch-scope .bg-\[\#F9FBFD\],
+.sim-dispatch-scope .bg-\[\#EDF1F6\] {
+  background-color: color-mix(in srgb, var(--fg) 3.5%, var(--bg)) !important;
+}
+
+.sim-dispatch-scope .hover\:bg-\[\#F8FAFC\]:hover,
+.sim-dispatch-scope .hover\:bg-\[\#F4F6F9\]:hover,
+.sim-dispatch-scope .hover\:bg-\[\#EDF1F6\]:hover {
+  background-color: color-mix(in srgb, var(--fg) 6%, var(--bg)) !important;
+}
+
+/* Border harmonization */
+.sim-dispatch-scope .border-\[\#D8E0EA\],
+.sim-dispatch-scope .border-\[\#DCE3EC\],
+.sim-dispatch-scope .border-\[\#E2E8F0\],
+.sim-dispatch-scope .border-\[\#EDF1F6\],
+.sim-dispatch-scope .border-\[\#CBD5E1\],
+.sim-dispatch-scope .divide-\[\#EDF1F6\] > :not(:last-child),
+.sim-dispatch-scope .divide-\[\#DCE3EC\] > :not(:last-child) {
+  border-color: var(--line) !important;
+}
+
+.sim-dispatch-scope .hover\:border-\[\#94A3B8\]:hover,
+.sim-dispatch-scope .hover\:border-\[\#64748B\]:hover,
+.sim-dispatch-scope .hover\:border-\[\#1D4ED8\]:hover {
+  border-color: var(--muted) !important;
+}
+
+/* Ink / Typography harmonization */
+.sim-dispatch-scope .text-\[\#0F1B2D\],
+.sim-dispatch-scope .text-\[\#1E293B\] {
+  color: var(--fg) !important;
+}
+
+.sim-dispatch-scope .text-\[\#526071\],
+.sim-dispatch-scope .text-\[\#64748B\],
+.sim-dispatch-scope .text-\[\#8492A6\],
+.sim-dispatch-scope .text-\[\#475569\] {
+  color: var(--muted) !important;
+}
+
+.sim-dispatch-scope .hover\:text-\[\#0F1B2D\]:hover {
+  color: var(--fg) !important;
+}
+
+/* Primary CTA -> Clean Monochrome Foreground Button (matching site design system) */
+.sim-dispatch-scope .bg-\[\#1D4ED8\],
+.sim-dispatch-scope .bg-\[\#0F1B2D\] {
+  background-color: var(--fg) !important;
+  color: var(--bg) !important;
+}
+
+.sim-dispatch-scope .hover\:bg-\[\#1E40AF\]:hover,
+.sim-dispatch-scope .hover\:bg-\[\#1D4ED8\]:hover {
+  opacity: 0.9;
+}
+
+.sim-dispatch-scope .bg-\[\#EFF4FF\] {
+  background-color: color-mix(in srgb, var(--accent) 12%, var(--bg)) !important;
+}
+
+.sim-dispatch-scope .border-\[\#BFDBFE\],
+.sim-dispatch-scope .border-\[\#93C5FD\] {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line)) !important;
+}
+
+.sim-dispatch-scope .text-\[\#1D4ED8\],
+.sim-dispatch-scope .text-\[\#1E40AF\] {
+  color: var(--accent) !important;
+}
+
+/* Status Soft Surfaces adapted for Light & Dark modes */
+.sim-dispatch-scope .bg-\[\#ECFDF3\] {
+  background-color: color-mix(in srgb, #16a34a 11%, var(--bg)) !important;
+}
+.sim-dispatch-scope .text-\[\#15803D\] {
+  color: #15803d !important;
+}
+.dark .sim-dispatch-scope .text-\[\#15803D\] {
+  color: #4ade80 !important;
+}
+
+.sim-dispatch-scope .bg-\[\#FFF7ED\] {
+  background-color: color-mix(in srgb, #d97706 11%, var(--bg)) !important;
+}
+.sim-dispatch-scope .text-\[\#B45309\] {
+  color: #b45309 !important;
+}
+.dark .sim-dispatch-scope .text-\[\#B45309\] {
+  color: #fbbf24 !important;
+}
+
+.sim-dispatch-scope .bg-\[\#FEF2F2\] {
+  background-color: color-mix(in srgb, #dc2626 11%, var(--bg)) !important;
+}
+.sim-dispatch-scope .text-\[\#B91C1C\] {
+  color: #b91c1c !important;
+}
+.dark .sim-dispatch-scope .text-\[\#B91C1C\] {
+  color: #f87171 !important;
+}
+
+.sim-dispatch-scope .shadow-lg,
+.sim-dispatch-scope .shadow-md,
+.sim-dispatch-scope .shadow-sm {
+  box-shadow: none !important;
+}
+
+/* Native form inputs & selects inside scope */
+.sim-dispatch-scope input,
+.sim-dispatch-scope select,
+.sim-dispatch-scope textarea {
+  background-color: var(--bg);
+  color: var(--fg);
+}
+
+.sim-dispatch-scope input::placeholder,
+.sim-dispatch-scope textarea::placeholder {
+  color: var(--muted);
+}
+
+/* Dark mode SVG world map harmonization */
+.dark .sim-dispatch-scope .sim-map-ocean {
+  fill: #0f1722 !important;
+}
+.dark .sim-dispatch-scope .sim-map-land {
+  fill: #1b2432 !important;
+  stroke: #2c384a !important;
+}
+.dark .sim-dispatch-scope .sim-map-graticule {
+  stroke: #243042 !important;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

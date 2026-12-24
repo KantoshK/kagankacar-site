@@ -99,6 +99,20 @@
       "kind": "builtin"
     },
     {
+      "slug": "sim-dispatch",
+      "title": {
+        "en": "SimDispatch",
+        "tr": "SimDispatch",
+        "de": "SimDispatch"
+      },
+      "description": {
+        "en": "Flight simulator OFP planner with live METAR/TAF, route map, fuel & weight, and ATC scripts.",
+        "tr": "Canlı METAR/TAF, OFP uçuş planı, rota haritası, yakıt/ağırlık ve ATC brifingi.",
+        "de": "Flugsimulator-OFP-Planer mit Live-METAR/TAF, Routenkarte, Treibstoff und ATC-Skripten."
+      },
+      "kind": "builtin"
+    },
+    {
       "slug": "new-tool-4",
       "title": {
         "en": "New tool",
