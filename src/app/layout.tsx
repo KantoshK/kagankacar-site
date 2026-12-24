@@ -28,7 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-dvh flex-col font-sans antialiased">
         <LanguageProvider>
           <Header />
-          <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-16 sm:py-24">{children}</main>
+          <main className="mx-auto w-full max-w-3xl flex-1 px-5 pt-6 pb-14 sm:pt-8 sm:pb-16">{children}</main>
           <footer className="mx-auto w-full max-w-3xl border-t border-line px-5 py-6 text-sm text-muted">
             © {new Date().getFullYear()} {site.name}
           </footer>

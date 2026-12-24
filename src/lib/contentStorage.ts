@@ -73,7 +73,9 @@ export function validateSiteContent(raw: unknown): SiteContent {
     url: siteUrl,
     description: sanitizeLocalized(rawSite.description, "site.description"),
     intro: sanitizeLocalized(rawSite.intro, "site.intro"),
-    currently: sanitizeLocalized(rawSite.currently, "site.currently"),
+    currently: rawSite.currently
+      ? sanitizeLocalized(rawSite.currently, "site.currently", false)
+      : { en: "", tr: "", de: "" },
   };
 
   if (!Array.isArray(data.projects)) {

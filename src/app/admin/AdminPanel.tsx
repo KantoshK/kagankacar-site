@@ -940,17 +940,6 @@ export default function AdminPanel() {
             />
 
             <LocalizedInputs
-              label={a.siteCurrentlyLabel}
-              value={content.site.currently}
-              onChange={(currently) =>
-                updateContent(
-                  (prev) => ({ ...prev, site: { ...prev.site, currently } }),
-                  { groupKey: "site-currently" }
-                )
-              }
-            />
-
-            <LocalizedInputs
               label={a.siteDescLabel}
               value={content.site.description}
               multiline
@@ -976,102 +965,140 @@ export default function AdminPanel() {
             </div>
 
             {content.links.map((link, idx) => (
-              <div key={idx} className="grid gap-2 rounded-xl border border-line p-4 sm:grid-cols-12">
-                <div className="sm:col-span-2">
-                  <label className="block text-[11px] text-muted">{a.linkLabel}</label>
-                  <input
-                    type="text"
-                    value={link.label}
-                    onChange={(e) =>
-                      updateContent(
-                        (prev) => ({
+              <div key={idx} className="space-y-3 rounded-xl border border-line p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
+                  <span className="min-w-0 truncate font-mono text-xs text-muted">
+                    #{idx + 1} · {link.label || link.href || "Link"}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-1.5 text-xs">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          links: moveItem(prev.links, idx, -1),
+                        }))
+                      }
+                      title={a.moveUp}
+                      aria-label={a.moveUp}
+                      className="cursor-pointer rounded border border-line px-2 py-1 text-muted hover:text-fg disabled:opacity-30"
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === content.links.length - 1}
+                      onClick={() =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          links: moveItem(prev.links, idx, 1),
+                        }))
+                      }
+                      title={a.moveDown}
+                      aria-label={a.moveDown}
+                      className="cursor-pointer rounded border border-line px-2 py-1 text-muted hover:text-fg disabled:opacity-30"
+                    >
+                      ↓
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateContent(
+                          (prev) => ({
+                            ...prev,
+                            links: prev.links.filter((_, i) => i !== idx),
+                          }),
+                          { deletedLabel: link.label || link.href || `#${idx + 1}` }
+                        )
+                      }
+                      title={a.delete}
+                      aria-label={a.delete}
+                      className="cursor-pointer rounded border border-line px-2.5 py-1 text-rose-500 hover:border-rose-500/60"
+                    >
+                      {a.delete}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid gap-2.5 sm:grid-cols-12">
+                  <div className="sm:col-span-3">
+                    <label className="block text-[11px] text-muted">{a.linkLabel}</label>
+                    <input
+                      type="text"
+                      value={link.label}
+                      onChange={(e) =>
+                        updateContent(
+                          (prev) => ({
+                            ...prev,
+                            links: prev.links.map((l, i) =>
+                              i === idx ? { ...l, label: e.target.value } : l
+                            ),
+                          }),
+                          { groupKey: `link-${idx}-label` }
+                        )
+                      }
+                      className="mt-1 w-full rounded-md border border-line bg-bg px-2.5 py-1.5 text-sm text-fg focus:border-accent focus:outline-none"
+                    />
+                  </div>
+                  <div className="sm:col-span-3">
+                    <label className="block text-[11px] text-muted">{a.linkHandle}</label>
+                    <input
+                      type="text"
+                      value={link.handle}
+                      onChange={(e) =>
+                        updateContent(
+                          (prev) => ({
+                            ...prev,
+                            links: prev.links.map((l, i) =>
+                              i === idx ? { ...l, handle: e.target.value } : l
+                            ),
+                          }),
+                          { groupKey: `link-${idx}-handle` }
+                        )
+                      }
+                      className="mt-1 w-full rounded-md border border-line bg-bg px-2.5 py-1.5 text-sm text-fg focus:border-accent focus:outline-none"
+                    />
+                  </div>
+                  <div className="sm:col-span-4">
+                    <label className="block text-[11px] text-muted">{a.linkHref}</label>
+                    <input
+                      type="text"
+                      value={link.href}
+                      onChange={(e) =>
+                        updateContent(
+                          (prev) => ({
+                            ...prev,
+                            links: prev.links.map((l, i) =>
+                              i === idx ? { ...l, href: e.target.value } : l
+                            ),
+                          }),
+                          { groupKey: `link-${idx}-href` }
+                        )
+                      }
+                      className="mt-1 w-full rounded-md border border-line bg-bg px-2.5 py-1.5 text-sm text-fg focus:border-accent focus:outline-none"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] text-muted">{a.linkIcon}</label>
+                    <select
+                      value={link.icon}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
                           ...prev,
                           links: prev.links.map((l, i) =>
-                            i === idx ? { ...l, label: e.target.value } : l
+                            i === idx ? { ...l, icon: e.target.value as LinkIcon } : l
                           ),
-                        }),
-                        { groupKey: `link-${idx}-label` }
-                      )
-                    }
-                    className="mt-1 w-full rounded-md border border-line bg-bg px-2 py-1 text-sm text-fg"
-                  />
-                </div>
-                <div className="sm:col-span-3">
-                  <label className="block text-[11px] text-muted">{a.linkHandle}</label>
-                  <input
-                    type="text"
-                    value={link.handle}
-                    onChange={(e) =>
-                      updateContent(
-                        (prev) => ({
-                          ...prev,
-                          links: prev.links.map((l, i) =>
-                            i === idx ? { ...l, handle: e.target.value } : l
-                          ),
-                        }),
-                        { groupKey: `link-${idx}-handle` }
-                      )
-                    }
-                    className="mt-1 w-full rounded-md border border-line bg-bg px-2 py-1 text-sm text-fg"
-                  />
-                </div>
-                <div className="sm:col-span-4">
-                  <label className="block text-[11px] text-muted">{a.linkHref}</label>
-                  <input
-                    type="text"
-                    value={link.href}
-                    onChange={(e) =>
-                      updateContent(
-                        (prev) => ({
-                          ...prev,
-                          links: prev.links.map((l, i) =>
-                            i === idx ? { ...l, href: e.target.value } : l
-                          ),
-                        }),
-                        { groupKey: `link-${idx}-href` }
-                      )
-                    }
-                    className="mt-1 w-full rounded-md border border-line bg-bg px-2 py-1 text-sm text-fg"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-[11px] text-muted">{a.linkIcon}</label>
-                  <select
-                    value={link.icon}
-                    onChange={(e) =>
-                      updateContent((prev) => ({
-                        ...prev,
-                        links: prev.links.map((l, i) =>
-                          i === idx ? { ...l, icon: e.target.value as LinkIcon } : l
-                        ),
-                      }))
-                    }
-                    className="mt-1 w-full rounded-md border border-line bg-bg px-2 py-1 text-sm text-fg"
-                  >
-                    <option value="instagram">instagram</option>
-                    <option value="linkedin">linkedin</option>
-                    <option value="github">github</option>
-                    <option value="email">email</option>
-                  </select>
-                </div>
-                <div className="flex items-end justify-end sm:col-span-1">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateContent(
-                        (prev) => ({
-                          ...prev,
-                          links: prev.links.filter((_, i) => i !== idx),
-                        }),
-                        { deletedLabel: link.label || link.href || `#${idx + 1}` }
-                      )
-                    }
-                    title={a.delete}
-                    aria-label={a.delete}
-                    className="cursor-pointer rounded border border-line px-2 py-1 text-xs text-rose-500 hover:border-rose-500/60"
-                  >
-                    ×
-                  </button>
+                        }))
+                      }
+                      className="mt-1 w-full rounded-md border border-line bg-bg px-2.5 py-1.5 text-sm text-fg focus:border-accent focus:outline-none"
+                    >
+                      <option value="instagram">instagram</option>
+                      <option value="linkedin">linkedin</option>
+                      <option value="github">github</option>
+                      <option value="email">email</option>
+                    </select>
+                  </div>
                 </div>
               </div>
             ))}

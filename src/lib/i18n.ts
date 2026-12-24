@@ -64,6 +64,13 @@ export type SiteMessages = {
   links: {
     title: string;
   };
+  notFound: {
+    title: string;
+    description: string;
+    goBack: string;
+    backToTools: string;
+    backToHome: string;
+  };
   counter: {
     title: string;
     label: string;
@@ -176,6 +183,13 @@ export const siteMessages: Record<Locale, SiteMessages> = {
     links: {
       title: "Links",
     },
+    notFound: {
+      title: "Page not found",
+      description: "This page doesn't exist yet or may have been moved.",
+      goBack: "Go back",
+      backToTools: "Tools",
+      backToHome: "Home",
+    },
     counter: {
       title: "Text counter",
       label: "Your text",
@@ -286,6 +300,13 @@ export const siteMessages: Record<Locale, SiteMessages> = {
     links: {
       title: "Bağlantılar",
     },
+    notFound: {
+      title: "Sayfa bulunamadı",
+      description: "Bu sayfa henüz oluşturulmamış veya taşınmış olabilir.",
+      goBack: "Geri dön",
+      backToTools: "Araçlar",
+      backToHome: "Ana Sayfa",
+    },
     counter: {
       title: "Metin sayacı",
       label: "Metniniz",
@@ -395,6 +416,13 @@ export const siteMessages: Record<Locale, SiteMessages> = {
     },
     links: {
       title: "Links",
+    },
+    notFound: {
+      title: "Seite nicht gefunden",
+      description: "Diese Seite existiert noch nicht oder wurde verschoben.",
+      goBack: "Zurück",
+      backToTools: "Werkzeuge",
+      backToHome: "Start",
     },
     counter: {
       title: "Textzähler",

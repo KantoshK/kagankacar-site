@@ -539,13 +539,13 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
   return (
     <div className="space-y-6 animate-fade-in" id="image-to-pdf-module">
       {/* Header Info */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-neutral-800/60">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-neutral-900/50 border border-neutral-800">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold text-neutral-100 flex items-center gap-2">
-            <ImageIcon className="w-5 h-5 text-indigo-400" />
+          <h2 className="text-base font-semibold text-neutral-100 flex items-center gap-2">
+            <ImageIcon className="w-5 h-5 text-indigo-400 shrink-0" />
             <span>{copy.headerTitle}</span>
           </h2>
-          <p className="text-xs text-neutral-400 mt-0.5">
+          <p className="text-xs text-neutral-400 mt-1">
             {copy.headerDescription}
           </p>
         </div>

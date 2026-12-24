@@ -41,7 +41,7 @@ const HEADER_TEXT = {
     urgentBanner: (n: number) => `${n} Artikel laufen in 2 Tagen ab`,
     searchPlaceholder: 'Artikel, Marke oder Notiz suchen...',
     clearSearch: 'Suche löschen',
-    quickAddLabel: 'Schnell hinzufügen',
+    quickAddLabel: 'Schnell',
     addItemLabel: 'Hinzufügen',
     settingsAria: 'Einstellungen',
   },
@@ -102,12 +102,12 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         )}
 
-        <div className={`flex items-center gap-2 ${activeTab !== 'pantry' ? 'ml-auto' : ''}`}>
+        <div className={`flex shrink-0 items-center gap-2 ${activeTab !== 'pantry' ? 'ml-auto' : ''}`}>
           <button
             type="button"
             id="header-quick-staples-btn"
             onClick={onOpenQuickAddModal}
-            className="h-9 cursor-pointer whitespace-nowrap rounded-md border border-line bg-bg px-3 text-sm text-muted transition-colors hover:border-muted hover:text-fg"
+            className="inline-flex h-9 min-w-[96px] sm:min-w-[104px] cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-line bg-bg px-3 text-sm text-muted transition-colors hover:border-muted hover:text-fg"
           >
             {copy.quickAddLabel}
           </button>
@@ -116,7 +116,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             id="header-add-item-btn"
             onClick={onOpenAddModal}
-            className="flex h-9 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md bg-fg px-3.5 text-sm font-medium text-bg transition-opacity hover:opacity-90"
+            className="inline-flex h-9 min-w-[108px] sm:min-w-[116px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-fg px-3.5 text-sm font-medium text-bg transition-opacity hover:opacity-90"
           >
             <Plus className="size-4 shrink-0" />
             <span>{copy.addItemLabel}</span>

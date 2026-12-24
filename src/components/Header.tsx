@@ -78,7 +78,7 @@ export default function Header() {
               aria-label={t.nav.languageAria}
               aria-haspopup="listbox"
               aria-expanded={langOpen}
-              className="flex h-8 cursor-pointer items-center gap-1 rounded-md border border-line bg-bg px-2 text-xs font-medium text-muted transition-colors hover:border-muted hover:text-fg"
+              className="flex h-8 w-[54px] cursor-pointer items-center justify-between rounded-md border border-line bg-bg px-2 text-xs font-medium text-muted transition-colors hover:border-muted hover:text-fg"
             >
               <span>{activeLocaleObj.label}</span>
               <ChevronDown

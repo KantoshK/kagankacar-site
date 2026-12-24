@@ -18,7 +18,7 @@ const NAV_TEXT = {
     shopping: 'Shopping list',
   },
   tr: {
-    pantry: 'Dolabım & Kiler',
+    pantry: 'Kiler',
     shopping: 'Alışveriş listesi',
   },
   de: {
@@ -66,7 +66,7 @@ export const Navigation: React.FC<NavigationProps> = ({
               id={`nav-tab-${item.id}`}
               type="button"
               onClick={() => onTabChange(item.id)}
-              className={`flex cursor-pointer items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors ${
+              className={`flex h-10 min-w-[116px] sm:min-w-[140px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm transition-colors ${
                 isActive
                   ? 'border-fg font-medium text-fg'
                   : 'border-transparent text-muted hover:text-fg'

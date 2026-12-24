@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   FileCheck2,
   AlertCircle,
@@ -18,6 +18,8 @@ import {
   Scissors,
   ImageIcon,
   History,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { useLanguage } from '@/components/LanguageProvider';
 import type { Locale } from '@/lib/i18n';
@@ -63,6 +65,10 @@ const COPY: Record<
     headerBadge: string;
     headerSubtitle: string;
     browserOnlyBadge: string;
+    mergeHeaderTitle: string;
+    mergeHeaderDescription: string;
+    prevTabsAria: string;
+    nextTabsAria: string;
     tabs: {
       merge: string;
       split: string;
@@ -135,11 +141,15 @@ const COPY: Record<
     headerBadge: 'Unlimited / Local',
     headerSubtitle: 'Merge, Split, Compress, Rotate Pages, and Image to PDF',
     browserOnlyBadge: '100% Processed in Browser',
+    mergeHeaderTitle: 'Merge PDF',
+    mergeHeaderDescription: 'Combine multiple PDF documents into a single file in your chosen order.',
+    prevTabsAria: 'Scroll tabs left',
+    nextTabsAria: 'Scroll tabs right',
     tabs: {
-      merge: 'Merge PDF',
-      split: 'Split PDF',
-      compress: 'Compress PDF',
-      rotate: 'Rotate Pages',
+      merge: 'Merge',
+      split: 'Split',
+      compress: 'Compress',
+      rotate: 'Rotate',
       imageToPdf: 'Image to PDF',
       history: 'History',
     },
@@ -211,11 +221,15 @@ const COPY: Record<
     headerBadge: 'Sınırsız / Yerel',
     headerSubtitle: 'Birleştirme, Bölme, Sıkıştırma, Sayfa Döndürme ve Fotoğraftan PDF',
     browserOnlyBadge: '%100 Tarayıcıda İşlenir',
+    mergeHeaderTitle: 'PDF Birleştirme',
+    mergeHeaderDescription: 'Birden fazla PDF belgesini seçtiğiniz sırayla tek bir dosyada birleştirin.',
+    prevTabsAria: 'Sekmeleri sola kaydır',
+    nextTabsAria: 'Sekmeleri sağa kaydır',
     tabs: {
-      merge: 'PDF Birleştirme',
-      split: 'PDF Bölme (Split)',
-      compress: 'PDF Sıkıştırma',
-      rotate: 'Sayfa Döndürme',
+      merge: 'Birleştir',
+      split: 'Böl',
+      compress: 'Sıkıştır',
+      rotate: 'Döndür',
       imageToPdf: 'Fotoğraftan PDF',
       history: 'Geçmiş',
     },
@@ -285,11 +299,15 @@ const COPY: Record<
     headerBadge: 'Unbegrenzt / Lokal',
     headerSubtitle: 'Zusammenführen, Aufteilen, Komprimieren, Seiten drehen und Bild zu PDF',
     browserOnlyBadge: '100 % lokal im Browser',
+    mergeHeaderTitle: 'PDF zusammenführen',
+    mergeHeaderDescription: 'Füge mehrere PDF-Dokumente in deiner gewünschten Reihenfolge zu einer Datei zusammen.',
+    prevTabsAria: 'Tabs nach links verschieben',
+    nextTabsAria: 'Tabs nach rechts verschieben',
     tabs: {
-      merge: 'PDF zusammenführen',
-      split: 'PDF aufteilen',
-      compress: 'PDF komprimieren',
-      rotate: 'Seiten drehen',
+      merge: 'Verbinden',
+      split: 'Teilen',
+      compress: 'Komprimieren',
+      rotate: 'Drehen',
       imageToPdf: 'Bild zu PDF',
       history: 'Verlauf',
     },
@@ -651,33 +669,110 @@ export default function PdfToolsApp() {
   const totalSizeBytes = files.reduce((acc, f) => acc + f.size, 0);
   const totalEstimatedPages = validFiles.reduce((acc, f) => acc + (f.pageCount || 1), 0);
 
+  const tabItems = [
+    ['merge', 'tab-merge', Combine, copy.tabs.merge],
+    ['split', 'tab-split', Scissors, copy.tabs.split],
+    ['compress', 'tab-compress', Minimize2, copy.tabs.compress],
+    ['rotate', 'tab-rotate', RotateCw, copy.tabs.rotate],
+    ['image_to_pdf', 'tab-image-to-pdf', ImageIcon, copy.tabs.imageToPdf],
+    ['history', 'tab-history', History, copy.tabs.history],
+  ] as const;
+
+  const tabListRef = useRef<HTMLDivElement>(null);
+  const [tabScrollState, setTabScrollState] = useState({
+    hasOverflow: false,
+    canLeft: false,
+    canRight: false,
+  });
+
+  const syncTabScrollState = useCallback(() => {
+    const el = tabListRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    setTabScrollState({
+      hasOverflow: maxScroll > 2,
+      canLeft: el.scrollLeft > 2,
+      canRight: maxScroll - el.scrollLeft > 2,
+    });
+  }, []);
+
+  useEffect(() => {
+    syncTabScrollState();
+    const el = tabListRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(syncTabScrollState);
+    ro.observe(el);
+    window.addEventListener('resize', syncTabScrollState);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', syncTabScrollState);
+    };
+  }, [syncTabScrollState, locale]);
+
+  useEffect(() => {
+    const el = tabListRef.current;
+    const activeBtn = el?.querySelector<HTMLButtonElement>('[data-active="true"]');
+    if (el && activeBtn) {
+      const targetLeft = activeBtn.offsetLeft - (el.clientWidth - activeBtn.clientWidth) / 2;
+      el.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+      const timer = setTimeout(syncTabScrollState, 220);
+      return () => clearTimeout(timer);
+    }
+  }, [activeTab, syncTabScrollState]);
+
+  const activeTabIndex = tabItems.findIndex(([key]) => key === activeTab);
+
+  const handleTabArrow = (direction: -1 | 1) => {
+    const el = tabListRef.current;
+    if (el && tabScrollState.hasOverflow) {
+      el.scrollBy({ left: direction * 200, behavior: 'smooth' });
+      setTimeout(syncTabScrollState, 220);
+      return;
+    }
+    const nextIdx = activeTabIndex + direction;
+    if (nextIdx >= 0 && nextIdx < tabItems.length) {
+      setActiveTab(tabItems[nextIdx][0]);
+    }
+  };
+
+  const canStepLeft = tabScrollState.hasOverflow ? tabScrollState.canLeft : activeTabIndex > 0;
+  const canStepRight = tabScrollState.hasOverflow
+    ? tabScrollState.canRight
+    : activeTabIndex < tabItems.length - 1;
+
   return (
     <div className="pdf-tools-scope flex flex-col font-sans text-fg">
       <div id="app-root" className="flex flex-col">
-        {/* Clean Minimal Tabs (matching site design system) */}
+        {/* Arrow-navigated Tab Bar (no scrollbar) */}
         <div
           id="main-header"
-          className="border-b border-line"
+          className="flex items-center gap-1.5 border-b border-line pb-1"
         >
-          <div className="flex items-center gap-1 overflow-x-auto">
-            {(
-              [
-                ['merge', 'tab-merge', Combine, copy.tabs.merge],
-                ['split', 'tab-split', Scissors, copy.tabs.split],
-                ['compress', 'tab-compress', Minimize2, copy.tabs.compress],
-                ['rotate', 'tab-rotate', RotateCw, copy.tabs.rotate],
-                ['image_to_pdf', 'tab-image-to-pdf', ImageIcon, copy.tabs.imageToPdf],
-                ['history', 'tab-history', History, copy.tabs.history],
-              ] as const
-            ).map(([tabKey, tabId, Icon, label]) => {
+          <button
+            type="button"
+            onClick={() => handleTabArrow(-1)}
+            disabled={!canStepLeft}
+            aria-label={copy.prevTabsAria}
+            className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border border-line bg-bg text-muted transition-colors hover:border-muted hover:text-fg disabled:cursor-not-allowed disabled:opacity-30"
+          >
+            <ChevronLeft className="size-4" />
+          </button>
+
+          <div
+            ref={tabListRef}
+            onScroll={syncTabScrollState}
+            className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden"
+          >
+            {tabItems.map(([tabKey, tabId, Icon, label]) => {
               const isActive = activeTab === tabKey;
               return (
                 <button
                   key={tabKey}
                   id={tabId}
                   type="button"
+                  data-active={isActive ? 'true' : 'false'}
                   onClick={() => setActiveTab(tabKey)}
-                  className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors ${
+                  className={`flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-3 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                     isActive
                       ? 'border-fg font-medium text-fg'
                       : 'border-transparent text-muted hover:text-fg'
@@ -689,10 +784,20 @@ export default function PdfToolsApp() {
               );
             })}
           </div>
+
+          <button
+            type="button"
+            onClick={() => handleTabArrow(1)}
+            disabled={!canStepRight}
+            aria-label={copy.nextTabsAria}
+            className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md border border-line bg-bg text-muted transition-colors hover:border-muted hover:text-fg disabled:cursor-not-allowed disabled:opacity-30"
+          >
+            <ChevronRight className="size-4" />
+          </button>
         </div>
 
         {/* Main Content Area */}
-        <div id="main-content" className="flex-1 w-full pt-6 space-y-6">
+        <div id="main-content" className="flex-1 w-full pt-5 space-y-6">
           {/* Floating Notification Toast */}
           {notification && (
             <div
@@ -731,6 +836,19 @@ export default function PdfToolsApp() {
           {/* TAB 1: PDF MERGE */}
           {activeTab === 'merge' && (
             <div className="space-y-6 animate-fadeIn">
+              {/* View Header (Unified across all PDF Tools tabs) */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl bg-neutral-900/50 border border-neutral-800">
+                <div>
+                  <h2 className="text-base font-semibold text-neutral-100 flex items-center gap-2">
+                    <Combine className="w-5 h-5 text-indigo-400 shrink-0" />
+                    <span>{copy.mergeHeaderTitle}</span>
+                  </h2>
+                  <p className="text-xs text-neutral-400 mt-1">
+                    {copy.mergeHeaderDescription}
+                  </p>
+                </div>
+              </div>
+
               {/* Show Merged Result Prominently if Available */}
               {mergedResult && (
                 <MergeResultCard

@@ -257,7 +257,7 @@ export const PantryCard: React.FC<PantryCardProps> = ({
           <button
             type="button"
             onClick={() => onConsume(item)}
-            className="inline-flex h-8 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border border-line px-2.5 text-xs font-medium text-fg transition-colors hover:border-muted hover:bg-line/30"
+            className="inline-flex h-8 min-w-[74px] cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-md border border-line px-2.5 text-xs font-medium text-fg transition-colors hover:border-muted hover:bg-line/30"
             title={copy.markConsumed}
           >
             <Check className="h-3.5 w-3.5 text-accent" />

@@ -523,24 +523,28 @@ export const PantryList: React.FC<PantryListProps> = ({
             <button
               type="button"
               onClick={() => setIsFilterOpen(!isFilterOpen)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`flex h-8 min-w-[96px] items-center justify-between gap-1.5 px-2.5 rounded-md border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 isFilterOpen || activeFilterCount > 0
                   ? 'bg-fg text-bg border-fg'
                   : 'bg-bg text-muted border-line hover:border-muted hover:text-fg'
               }`}
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-              <span>{copy.filter}</span>
-              {activeFilterCount > 0 && (
-                <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-bg/20 text-bg text-[10px] font-semibold tabular-nums shrink-0">
-                  {activeFilterCount}
-                </span>
-              )}
-              {isFilterOpen ? (
-                <ChevronUp className="w-3.5 h-3.5 shrink-0" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-              )}
+              <span className="inline-flex items-center gap-1.5">
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                <span>{copy.filter}</span>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                {activeFilterCount > 0 && (
+                  <span className="inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-bg/20 text-bg text-[10px] font-semibold tabular-nums shrink-0">
+                    {activeFilterCount}
+                  </span>
+                )}
+                {isFilterOpen ? (
+                  <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                )}
+              </span>
             </button>
 
             {/* Clear Filters Button if active */}
@@ -548,7 +552,7 @@ export const PantryList: React.FC<PantryListProps> = ({
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-line text-xs font-medium text-muted hover:border-muted hover:text-fg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="flex h-8 items-center gap-1 px-2.5 rounded-md border border-line text-xs font-medium text-muted hover:border-muted hover:text-fg transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 title={copy.clearFiltersTitle}
               >
                 <X className="w-3.5 h-3.5 shrink-0" />
@@ -562,7 +566,7 @@ export const PantryList: React.FC<PantryListProps> = ({
             <select
               value={sortBy}
               onChange={(e) => handleSortChange(e.target.value as SortOption)}
-              className="w-full pl-2.5 pr-7 py-1.5 bg-bg text-fg text-xs font-medium rounded-md border border-line hover:border-muted focus:outline-none focus:border-fg appearance-none cursor-pointer truncate transition-colors"
+              className="h-8 w-full pl-2.5 pr-7 bg-bg text-fg text-xs font-medium rounded-md border border-line hover:border-muted focus:outline-none focus:border-fg appearance-none cursor-pointer truncate transition-colors"
             >
               <option value="expiry-asc">{copy.sortExpiryAsc}</option>
               <option value="expiry-desc">{copy.sortExpiryDesc}</option>
@@ -578,7 +582,7 @@ export const PantryList: React.FC<PantryListProps> = ({
             <button
               type="button"
               onClick={() => handleViewModeChange('grid')}
-              className={`p-1.5 transition-colors cursor-pointer ${
+              className={`grid size-8 place-items-center transition-colors cursor-pointer ${
                 viewMode === 'grid'
                   ? 'bg-fg text-bg'
                   : 'text-muted hover:text-fg'
@@ -591,7 +595,7 @@ export const PantryList: React.FC<PantryListProps> = ({
             <button
               type="button"
               onClick={() => handleViewModeChange('table')}
-              className={`p-1.5 transition-colors cursor-pointer ${
+              className={`grid size-8 place-items-center transition-colors cursor-pointer ${
                 viewMode === 'table'
                   ? 'bg-fg text-bg'
                   : 'text-muted hover:text-fg'
