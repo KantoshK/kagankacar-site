@@ -33,6 +33,7 @@ export type SiteMessages = {
     mainAria: string;
     toggleDarkMode: string;
     languageAria: string;
+    more: string;
   };
   home: {
     currentlyWorkingOn: string;
@@ -152,6 +153,7 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       mainAria: "Main navigation",
       toggleDarkMode: "Toggle dark mode",
       languageAria: "Language selector",
+      more: "More...",
     },
     home: {
       currentlyWorkingOn: "Currently working on:",
@@ -269,6 +271,7 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       mainAria: "Ana menü",
       toggleDarkMode: "Karanlık modu değiştir",
       languageAria: "Dil seçimi",
+      more: "Daha fazla...",
     },
     home: {
       currentlyWorkingOn: "Şu an üzerinde çalışıyorum:",
@@ -386,6 +389,7 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       mainAria: "Hauptnavigation",
       toggleDarkMode: "Dunkelmodus umschalten",
       languageAria: "Sprachauswahl",
+      more: "Mehr...",
     },
     home: {
       currentlyWorkingOn: "Derzeit arbeite ich an:",

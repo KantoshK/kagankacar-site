@@ -17,7 +17,8 @@ export default function ProjectsContent() {
           {projects.map((p, idx) => (
             <li
               key={p.id || `${p.title.en}-${idx}`}
-              className="flex flex-col rounded-lg border border-line p-5 transition-colors hover:border-muted"
+              id={p.id || undefined}
+              className="scroll-mt-20 flex flex-col rounded-lg border border-line p-5 transition-colors hover:border-muted"
             >
               <h2 className="font-medium">{pickLocalized(p.title, locale)}</h2>
               <p className="mt-2 flex-1 text-sm text-muted">{pickLocalized(p.description, locale)}</p>

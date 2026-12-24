@@ -516,6 +516,11 @@ export default function SimDispatchApp() {
 
       setInput(cleanInput);
       setBriefing(nextBriefing);
+      setSavedBriefings((prev) => {
+        const next = [nextBriefing, ...prev.filter((b) => b.id !== nextBriefing.id)].slice(0, 40);
+        saveBriefingsList(next);
+        return next;
+      });
       saveActiveBriefingId(nextBriefing.id);
       setActiveTab("ofp");
       showToast(copy.toastPrepared(depAirport.icao, arrAirport.icao));
