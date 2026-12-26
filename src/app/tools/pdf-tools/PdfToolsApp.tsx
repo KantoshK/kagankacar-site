@@ -381,6 +381,37 @@ export default function PdfToolsApp() {
   const copy = COPY[locale];
 
   const [activeTab, setActiveTab] = useState<AppTab>('merge');
+
+  useEffect(() => {
+    const parseTab = (raw: string | null | undefined): AppTab | null => {
+      if (!raw) return null;
+      const normalized = raw === 'image-to-pdf' ? 'image_to_pdf' : raw;
+      const allowed: AppTab[] = ['merge', 'split', 'compress', 'rotate', 'image_to_pdf', 'history'];
+      return allowed.includes(normalized as AppTab) ? (normalized as AppTab) : null;
+    };
+
+    const syncFromUrl = () => {
+      const tab = parseTab(new URLSearchParams(window.location.search).get('tab'));
+      if (tab) setActiveTab(tab);
+    };
+
+    syncFromUrl();
+
+    const handleToolTab = (e: Event) => {
+      const detail = (e as CustomEvent<{ slug?: string; tab?: string }>).detail;
+      if (detail?.slug !== 'pdf-tools') return;
+      const tab = parseTab(detail.tab);
+      if (tab) setActiveTab(tab);
+    };
+
+    window.addEventListener('site:set-tool-tab', handleToolTab);
+    window.addEventListener('popstate', syncFromUrl);
+    return () => {
+      window.removeEventListener('site:set-tool-tab', handleToolTab);
+      window.removeEventListener('popstate', syncFromUrl);
+    };
+  }, []);
+
   const [config, setConfig] = useState<ValidationConfig>(DEFAULT_CONFIG);
   const [files, setFiles] = useState<PDFFileItem[]>([]);
   const [previewItem, setPreviewItem] = useState<PDFFileItem | null>(null);

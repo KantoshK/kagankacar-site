@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Header from "@/components/Header";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import SiteAnalytics from "@/components/SiteAnalytics";
+import SiteAssistant from "@/components/SiteAssistant";
 import { site } from "@/data/items";
 import "./globals.css";
 
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <footer className="mx-auto w-full max-w-3xl border-t border-line px-5 py-6 text-sm text-muted">
             © {new Date().getFullYear()} {site.name}
           </footer>
+          <SiteAssistant />
         </LanguageProvider>
         <SiteAnalytics />
       </body>

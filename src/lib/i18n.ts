@@ -141,6 +141,24 @@ export type SiteMessages = {
     noTools: string;
     builtinNote: string;
   };
+  assistant: {
+    buttonLabel: string;
+    openAria: string;
+    closeAria: string;
+    resetAria: string;
+    title: string;
+    subtitle: string;
+    placeholder: string;
+    sendAria: string;
+    autoOpenLabel: string;
+    autoOpenTitleOn: string;
+    autoOpenTitleOff: string;
+    redirectingIn: (title: string, seconds: number) => string;
+    openNow: string;
+    cancel: string;
+    welcome: string;
+    quickPrompts: string[];
+  };
 };
 
 export const siteMessages: Record<Locale, SiteMessages> = {
@@ -261,6 +279,24 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       noTools: "No tools yet. Click 'Add Tool' to create one.",
       builtinNote: "Built-in tools correspond to a code folder under src/app/tools/<slug>. Use External or Embed to publish new tools directly from here.",
     },
+    assistant: {
+      buttonLabel: "Assistant",
+      openAria: "Open site assistant",
+      closeAria: "Close assistant",
+      resetAria: "Clear conversation",
+      title: "Site Assistant",
+      subtitle: "Ask for a tool or page",
+      placeholder: "e.g. I want to plan a flight...",
+      sendAria: "Send message",
+      autoOpenLabel: "Auto-open",
+      autoOpenTitleOn: "Auto-open matched tool is ON (click to disable)",
+      autoOpenTitleOff: "Auto-open matched tool is OFF (click to enable)",
+      redirectingIn: (title, seconds) => `Opening ${title} in ${seconds}s...`,
+      openNow: "Open now",
+      cancel: "Cancel",
+      welcome: "Tell me what you'd like to do — plan a flight, edit a PDF, manage kitchen items, or find projects and links.",
+      quickPrompts: ["Plan a flight", "Compress PDF", "Kitchen tracker", "Projects & links"],
+    },
   },
   tr: {
     nav: {
@@ -379,6 +415,24 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       noTools: "Henüz araç yok. Eklemek için 'Araç Ekle' butonuna tıkla.",
       builtinNote: "Dahili araçlar src/app/tools/<slug> klasöründeki kodla eşleşir. Kod yazmadan yeni araç eklemek için Dış bağlantı veya Gömülü tipini kullanabilirsin.",
     },
+    assistant: {
+      buttonLabel: "Asistan",
+      openAria: "Site asistanını aç",
+      closeAria: "Asistanı kapat",
+      resetAria: "Sohbeti temizle",
+      title: "Site Asistanı",
+      subtitle: "Ne yapmak istediğini yaz",
+      placeholder: "Örn. uçuş planı yapmak istiyorum...",
+      sendAria: "Mesaj gönder",
+      autoOpenLabel: "Otomatik",
+      autoOpenTitleOn: "Eşleşen aracı otomatik açma AÇIK (kapatmak için tıkla)",
+      autoOpenTitleOff: "Eşleşen aracı otomatik açma KAPALI (açmak için tıkla)",
+      redirectingIn: (title, seconds) => `${title} açılıyor (${seconds} sn)...`,
+      openNow: "Hemen aç",
+      cancel: "İptal",
+      welcome: "Ne yapmak istediğini yaz — örneğin uçuş planı yapmak, PDF düzenlemek, mutfak takibi veya projelere göz atmak.",
+      quickPrompts: ["Uçuş planı yap", "PDF sıkıştır", "Mutfak takibi", "Projeler & Linkler"],
+    },
   },
   de: {
     nav: {
@@ -496,6 +550,24 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       noProjects: "Noch keine Projekte. Klicke auf 'Projekt hinzufügen'.",
       noTools: "Noch keine Werkzeuge. Klicke auf 'Werkzeug hinzufügen'.",
       builtinNote: "Eingebaute Werkzeuge entsprechen einem Ordner unter src/app/tools/<slug>. Nutze Extern oder Eingebettet, um neue Tools direkt hier zu veröffentlichen.",
+    },
+    assistant: {
+      buttonLabel: "Assistent",
+      openAria: "Website-Assistent öffnen",
+      closeAria: "Assistent schließen",
+      resetAria: "Verlauf leeren",
+      title: "Website-Assistent",
+      subtitle: "Sag mir, was du suchst",
+      placeholder: "z. B. Ich möchte einen Flug planen...",
+      sendAria: "Nachricht senden",
+      autoOpenLabel: "Auto",
+      autoOpenTitleOn: "Automatisches Öffnen ist AN (klicken zum Deaktivieren)",
+      autoOpenTitleOff: "Automatisches Öffnen ist AUS (klicken zum Aktivieren)",
+      redirectingIn: (title, seconds) => `${title} wird in ${seconds}s geöffnet...`,
+      openNow: "Jetzt öffnen",
+      cancel: "Abbrechen",
+      welcome: "Sag mir einfach, was du tun möchtest — einen Flug planen, PDFs bearbeiten, Vorräte verwalten oder Projekte und Links ansehen.",
+      quickPrompts: ["Flug planen", "PDF komprimieren", "Küchen-Tracker", "Projekte & Links"],
     },
   },
 };

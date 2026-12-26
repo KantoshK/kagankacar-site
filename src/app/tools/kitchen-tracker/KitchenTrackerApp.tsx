@@ -118,6 +118,40 @@ export default function App() {
     saveUserPreferences({ activeTab: tab });
   };
 
+  useEffect(() => {
+    const parseTab = (raw: string | null | undefined): ActiveTab | null => {
+      if (raw === 'pantry' || raw === 'shopping') return raw;
+      return null;
+    };
+
+    const syncFromUrl = () => {
+      const tab = parseTab(new URLSearchParams(window.location.search).get('tab'));
+      if (tab) {
+        setActiveTab(tab);
+        saveUserPreferences({ activeTab: tab });
+      }
+    };
+
+    syncFromUrl();
+
+    const handleToolTab = (e: Event) => {
+      const detail = (e as CustomEvent<{ slug?: string; tab?: string }>).detail;
+      if (detail?.slug !== 'kitchen-tracker') return;
+      const tab = parseTab(detail.tab);
+      if (tab) {
+        setActiveTab(tab);
+        saveUserPreferences({ activeTab: tab });
+      }
+    };
+
+    window.addEventListener('site:set-tool-tab', handleToolTab);
+    window.addEventListener('popstate', syncFromUrl);
+    return () => {
+      window.removeEventListener('site:set-tool-tab', handleToolTab);
+      window.removeEventListener('popstate', syncFromUrl);
+    };
+  }, []);
+
   const handleLocationChange = (loc: StorageLocation | 'all') => {
     setSelectedLocation(loc);
     saveUserPreferences({ selectedLocation: loc });
