@@ -341,25 +341,8 @@ export default function SiteAssistant() {
             className="flex-1 space-y-3 overflow-y-auto px-3.5 py-3"
           >
             {/* Welcome bubble */}
-            <div className="space-y-2">
-              <div className="max-w-[92%] rounded-xl rounded-bl-sm border border-line bg-bg px-3 py-2 text-[13px] leading-relaxed text-muted">
-                {t.assistant.welcome}
-              </div>
-
-              {messages.length === 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-0.5">
-                  {t.assistant.quickPrompts.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      onClick={() => submitQuery(prompt)}
-                      className="cursor-pointer rounded-full border border-line bg-bg px-2.5 py-1 text-[11px] text-muted transition-colors hover:border-muted hover:text-fg"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
-              )}
+            <div className="max-w-[92%] rounded-xl rounded-bl-sm border border-line bg-bg px-3 py-2 text-[13px] leading-relaxed text-muted">
+              {t.assistant.welcome}
             </div>
 
             {/* Conversation history */}

@@ -444,21 +444,50 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
     });
   };
 
-  // Direct single item deletion
-  const handleDeleteItem = async (id: string, fileName: string, e?: React.MouseEvent) => {
+  // Single item deletion with in-app confirmation
+  const handleDeleteItem = (id: string, fileName: string, e?: React.MouseEvent) => {
     if (e) {
       e.stopPropagation();
       e.preventDefault();
     }
-    try {
-      setItems((prev) => prev.filter((i) => i.id !== id));
-      await deleteHistoryItem(id);
-      onNotify('info', copy.deletedItemNotify(fileName));
-    } catch (err: any) {
-      console.error('Delete error:', err);
-      loadHistory();
-      onNotify('error', copy.deleteItemError);
-    }
+    const confirmCopy =
+      locale === 'tr'
+        ? {
+            title: 'Emin misiniz?',
+            message: `"${fileName}" geçmişten silinecek. Devam etmek istiyor musunuz?`,
+            confirmLabel: 'Sil',
+          }
+        : locale === 'de'
+          ? {
+              title: 'Bist du sicher?',
+              message: `"${fileName}" wird aus dem Verlauf gelöscht. Möchtest du fortfahren?`,
+              confirmLabel: 'Löschen',
+            }
+          : {
+              title: 'Are you sure?',
+              message: `"${fileName}" will be deleted from history. Do you want to continue?`,
+              confirmLabel: 'Delete',
+            };
+
+    setConfirmModal({
+      isOpen: true,
+      title: confirmCopy.title,
+      message: confirmCopy.message,
+      confirmLabel: confirmCopy.confirmLabel,
+      onConfirm: async () => {
+        try {
+          setItems((prev) => prev.filter((i) => i.id !== id));
+          await deleteHistoryItem(id);
+          onNotify('info', copy.deletedItemNotify(fileName));
+        } catch (err: any) {
+          console.error('Delete error:', err);
+          loadHistory();
+          onNotify('error', copy.deleteItemError);
+        } finally {
+          setConfirmModal((prev) => ({ ...prev, isOpen: false }));
+        }
+      },
+    });
   };
 
   // Category clear with in-app confirmation

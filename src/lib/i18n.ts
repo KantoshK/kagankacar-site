@@ -157,7 +157,18 @@ export type SiteMessages = {
     openNow: string;
     cancel: string;
     welcome: string;
-    quickPrompts: string[];
+  };
+  confirm: {
+    areYouSure: string;
+    deleteButton: string;
+    cancelButton: string;
+    deleteItemMessage: (label: string) => string;
+    discardTitle: string;
+    discardMessage: string;
+    discardButton: string;
+    clearCompletedTitle: string;
+    clearCompletedMessage: string;
+    clearButton: string;
   };
 };
 
@@ -286,7 +297,7 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       resetAria: "Clear conversation",
       title: "Site Assistant",
       subtitle: "Ask for a tool or page",
-      placeholder: "e.g. I want to plan a flight...",
+      placeholder: "Type what you're looking for...",
       sendAria: "Send message",
       autoOpenLabel: "Auto-open",
       autoOpenTitleOn: "Auto-open matched tool is ON (click to disable)",
@@ -294,8 +305,19 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       redirectingIn: (title, seconds) => `Opening ${title} in ${seconds}s...`,
       openNow: "Open now",
       cancel: "Cancel",
-      welcome: "Tell me what you'd like to do — plan a flight, edit a PDF, manage kitchen items, or find projects and links.",
-      quickPrompts: ["Plan a flight", "Compress PDF", "Kitchen tracker", "Projects & links"],
+      welcome: "Tell me what you're looking for — I'll point you to the right tool, project, or page.",
+    },
+    confirm: {
+      areYouSure: "Are you sure?",
+      deleteButton: "Delete",
+      cancelButton: "Cancel",
+      deleteItemMessage: (label) => `"${label}" will be deleted. Do you want to continue?`,
+      discardTitle: "Discard unsaved changes?",
+      discardMessage: "All unsaved edits will be reverted to the last saved version.",
+      discardButton: "Discard",
+      clearCompletedTitle: "Clear completed items?",
+      clearCompletedMessage: "All checked items will be removed from the shopping list.",
+      clearButton: "Clear",
     },
   },
   tr: {
@@ -422,7 +444,7 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       resetAria: "Sohbeti temizle",
       title: "Site Asistanı",
       subtitle: "Ne yapmak istediğini yaz",
-      placeholder: "Örn. uçuş planı yapmak istiyorum...",
+      placeholder: "Ne aradığını veya yapmak istediğini yaz...",
       sendAria: "Mesaj gönder",
       autoOpenLabel: "Otomatik",
       autoOpenTitleOn: "Eşleşen aracı otomatik açma AÇIK (kapatmak için tıkla)",
@@ -430,8 +452,19 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       redirectingIn: (title, seconds) => `${title} açılıyor (${seconds} sn)...`,
       openNow: "Hemen aç",
       cancel: "İptal",
-      welcome: "Ne yapmak istediğini yaz — örneğin uçuş planı yapmak, PDF düzenlemek, mutfak takibi veya projelere göz atmak.",
-      quickPrompts: ["Uçuş planı yap", "PDF sıkıştır", "Mutfak takibi", "Projeler & Linkler"],
+      welcome: "Ne yapmak istediğini veya ne aradığını yaz — seni ilgili araca ya da sayfaya yönlendireyim.",
+    },
+    confirm: {
+      areYouSure: "Emin misiniz?",
+      deleteButton: "Sil",
+      cancelButton: "Vazgeç",
+      deleteItemMessage: (label) => `"${label}" silinecek. Devam etmek istiyor musunuz?`,
+      discardTitle: "Değişiklikler sıfırlansın mı?",
+      discardMessage: "Kaydedilmemiş tüm değişiklikler son kaydedilen sürüme geri alınacak.",
+      discardButton: "Sıfırla",
+      clearCompletedTitle: "Alınan ürünler temizlensin mi?",
+      clearCompletedMessage: "İşaretli tüm ürünler alışveriş listesinden silinecek.",
+      clearButton: "Temizle",
     },
   },
   de: {
@@ -558,7 +591,7 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       resetAria: "Verlauf leeren",
       title: "Website-Assistent",
       subtitle: "Sag mir, was du suchst",
-      placeholder: "z. B. Ich möchte einen Flug planen...",
+      placeholder: "Schreib, wonach du suchst...",
       sendAria: "Nachricht senden",
       autoOpenLabel: "Auto",
       autoOpenTitleOn: "Automatisches Öffnen ist AN (klicken zum Deaktivieren)",
@@ -566,8 +599,19 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       redirectingIn: (title, seconds) => `${title} wird in ${seconds}s geöffnet...`,
       openNow: "Jetzt öffnen",
       cancel: "Abbrechen",
-      welcome: "Sag mir einfach, was du tun möchtest — einen Flug planen, PDFs bearbeiten, Vorräte verwalten oder Projekte und Links ansehen.",
-      quickPrompts: ["Flug planen", "PDF komprimieren", "Küchen-Tracker", "Projekte & Links"],
+      welcome: "Sag mir einfach, wonach du suchst — ich führe dich zum passenden Werkzeug oder zur richtigen Seite.",
+    },
+    confirm: {
+      areYouSure: "Bist du sicher?",
+      deleteButton: "Löschen",
+      cancelButton: "Abbrechen",
+      deleteItemMessage: (label) => `"${label}" wird gelöscht. Möchtest du fortfahren?`,
+      discardTitle: "Änderungen verwerfen?",
+      discardMessage: "Alle ungespeicherten Änderungen werden auf die zuletzt gespeicherte Version zurückgesetzt.",
+      discardButton: "Verwerfen",
+      clearCompletedTitle: "Erledigte Einträge entfernen?",
+      clearCompletedMessage: "Alle abgehakten Einträge werden aus der Einkaufsliste gelöscht.",
+      clearButton: "Leeren",
     },
   },
 };

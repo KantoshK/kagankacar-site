@@ -6,6 +6,7 @@ import type { SiteContent, Project, Tool, Link as SiteLink, ToolKind, LinkIcon }
 import type { LocalizedText } from "@/lib/i18n";
 import { isSafeGitHubCommitUrl } from "@/lib/urlSafety";
 import { useLanguage } from "@/components/LanguageProvider";
+import ConfirmDialog from "@/components/ConfirmDialog";
 
 type AdminTab = "projects" | "tools" | "site";
 const MAX_HISTORY = 50;
@@ -61,8 +62,9 @@ function LocalizedInputs({
 }
 
 export default function AdminPanel() {
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
   const a = t.admin;
+  const c = t.confirm;
 
   const [checking, setChecking] = useState(true);
   const [configured, setConfigured] = useState(true);
@@ -87,6 +89,12 @@ export default function AdminPanel() {
     type: "success" | "error";
     text: string;
     commitUrl?: string;
+  } | null>(null);
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    onConfirm: () => void;
   } | null>(null);
 
   const dirty = Boolean(
@@ -233,12 +241,20 @@ export default function AdminPanel() {
 
   const handleDiscard = () => {
     if (!content || !savedSnapshot || !dirty) return;
-    setHistory((h) => [...h.slice(-(MAX_HISTORY - 1)), cloneContent(content)]);
-    setFuture([]);
-    setContent(cloneContent(savedSnapshot));
-    setUndoToast(null);
-    lastEditRef.current = { groupKey: null, at: 0 };
-    setStatusMsg({ type: "success", text: a.discardedNotice });
+    setConfirmState({
+      title: c.discardTitle,
+      message: c.discardMessage,
+      confirmLabel: c.discardButton,
+      onConfirm: () => {
+        setHistory((h) => [...h.slice(-(MAX_HISTORY - 1)), cloneContent(content)]);
+        setFuture([]);
+        setContent(cloneContent(savedSnapshot));
+        setUndoToast(null);
+        lastEditRef.current = { groupKey: null, at: 0 };
+        setStatusMsg({ type: "success", text: a.discardedNotice });
+        setConfirmState(null);
+      },
+    });
   };
 
   useEffect(() => {
@@ -597,15 +613,25 @@ export default function AdminPanel() {
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        updateContent(
-                          (prev) => ({
-                            ...prev,
-                            projects: prev.projects.filter((_, i) => i !== idx),
-                          }),
-                          { deletedLabel: proj.title.en || proj.title.tr || `#${idx + 1}` }
-                        )
-                      }
+                      onClick={() => {
+                        const label =
+                          proj.title[locale] || proj.title.en || proj.title.tr || `#${idx + 1}`;
+                        setConfirmState({
+                          title: c.areYouSure,
+                          message: c.deleteItemMessage(label),
+                          confirmLabel: c.deleteButton,
+                          onConfirm: () => {
+                            updateContent(
+                              (prev) => ({
+                                ...prev,
+                                projects: prev.projects.filter((_, i) => i !== idx),
+                              }),
+                              { deletedLabel: label }
+                            );
+                            setConfirmState(null);
+                          },
+                        });
+                      }}
                       className="cursor-pointer rounded border border-line px-2.5 py-1 text-rose-500 hover:border-rose-500/60"
                     >
                       {a.delete}
@@ -766,15 +792,25 @@ export default function AdminPanel() {
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        updateContent(
-                          (prev) => ({
-                            ...prev,
-                            tools: prev.tools.filter((_, i) => i !== idx),
-                          }),
-                          { deletedLabel: tool.title.en || tool.slug || `#${idx + 1}` }
-                        )
-                      }
+                      onClick={() => {
+                        const label =
+                          tool.title[locale] || tool.title.en || tool.slug || `#${idx + 1}`;
+                        setConfirmState({
+                          title: c.areYouSure,
+                          message: c.deleteItemMessage(label),
+                          confirmLabel: c.deleteButton,
+                          onConfirm: () => {
+                            updateContent(
+                              (prev) => ({
+                                ...prev,
+                                tools: prev.tools.filter((_, i) => i !== idx),
+                              }),
+                              { deletedLabel: label }
+                            );
+                            setConfirmState(null);
+                          },
+                        });
+                      }}
                       className="cursor-pointer rounded border border-line px-2.5 py-1 text-rose-500 hover:border-rose-500/60"
                     >
                       {a.delete}
@@ -1020,15 +1056,24 @@ export default function AdminPanel() {
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        updateContent(
-                          (prev) => ({
-                            ...prev,
-                            links: prev.links.filter((_, i) => i !== idx),
-                          }),
-                          { deletedLabel: link.label || link.href || `#${idx + 1}` }
-                        )
-                      }
+                      onClick={() => {
+                        const label = link.label || link.href || `#${idx + 1}`;
+                        setConfirmState({
+                          title: c.areYouSure,
+                          message: c.deleteItemMessage(label),
+                          confirmLabel: c.deleteButton,
+                          onConfirm: () => {
+                            updateContent(
+                              (prev) => ({
+                                ...prev,
+                                links: prev.links.filter((_, i) => i !== idx),
+                              }),
+                              { deletedLabel: label }
+                            );
+                            setConfirmState(null);
+                          },
+                        });
+                      }}
                       title={a.delete}
                       aria-label={a.delete}
                       className="cursor-pointer rounded border border-line px-2.5 py-1 text-rose-500 hover:border-rose-500/60"
@@ -1122,6 +1167,16 @@ export default function AdminPanel() {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title || c.areYouSure}
+        message={confirmState?.message || ""}
+        confirmLabel={confirmState?.confirmLabel || c.deleteButton}
+        cancelLabel={c.cancelButton}
+        onConfirm={() => confirmState?.onConfirm()}
+        onCancel={() => setConfirmState(null)}
+      />
     </div>
   );
 }

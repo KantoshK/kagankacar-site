@@ -478,7 +478,7 @@ const MESSAGES: Record<
   }
 > = {
   en: {
-    greeting: "Hi! Tell me what you want to do — for example plan a flight, edit a PDF, track kitchen items, or view projects and links.",
+    greeting: "Tell me what you're looking for — I'll point you to the right tool, project, or page.",
     foundSingle: (title) => `Here is what you need: **${title}**.`,
     foundMultiple: "Here are the best matches on the site:",
     foundProjects: "Here are Kagan's projects:",
@@ -504,7 +504,7 @@ const MESSAGES: Record<
     homeDesc: "Back to the main page",
   },
   tr: {
-    greeting: "Merhaba! Ne yapmak istediğini yazabilirsin — örneğin uçuş planı yapmak, PDF düzenlemek, mutfak takibi, projeler veya iletişim bağlantıları.",
+    greeting: "Ne yapmak istediğini veya ne aradığını yaz — seni ilgili araca ya da sayfaya yönlendireyim.",
     foundSingle: (title) => `Aradığın araç hazır: **${title}**.`,
     foundMultiple: "Sitede en yakın eşleşmeler şunlar:",
     foundProjects: "Kağan'ın projeleri:",
@@ -530,7 +530,7 @@ const MESSAGES: Record<
     homeDesc: "Ana sayfaya dön",
   },
   de: {
-    greeting: "Hallo! Sag mir einfach, was du tun möchtest — z. B. einen Flug planen, PDFs bearbeiten, Vorräte verwalten oder Projekte und Links ansehen.",
+    greeting: "Sag mir einfach, wonach du suchst — ich führe dich zum passenden Werkzeug oder zur richtigen Seite.",
     foundSingle: (title) => `Hier ist genau das Richtige: **${title}**.`,
     foundMultiple: "Hier sind die besten Treffer auf der Seite:",
     foundProjects: "Hier sind Kagans Projekte:",

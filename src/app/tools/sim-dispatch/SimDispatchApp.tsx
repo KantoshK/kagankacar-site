@@ -12,6 +12,7 @@ import {
   PlaneTakeoff,
 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
+import ConfirmDialog from "@/components/ConfirmDialog";
 import type { Locale } from "@/lib/i18n";
 import { getAircraftById } from "./data/aircraft";
 import { getAirlineById } from "./data/airlines";
@@ -204,7 +205,7 @@ const APP_COPY: Record<
 };
 
 export default function SimDispatchApp() {
-  const { locale } = useLanguage();
+  const { locale, t } = useLanguage();
   const copy = APP_COPY[locale];
 
   const [activeTab, setActiveTab] = useState<AppTab>("planner");
@@ -226,6 +227,10 @@ export default function SimDispatchApp() {
   const [switchingAlternate, setSwitchingAlternate] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [pendingDeleteBriefing, setPendingDeleteBriefing] = useState<{
+    id: string;
+    label: string;
+  } | null>(null);
 
   const tabItems = [
     ["planner", PlaneTakeoff, copy.tabs.planner],
@@ -664,7 +669,7 @@ export default function SimDispatchApp() {
     setActiveTab("ofp");
   };
 
-  const handleDeleteBriefing = (id: string) => {
+  const executeDeleteBriefing = (id: string) => {
     setSavedBriefings((prev) => {
       const next = prev.filter((b) => b.id !== id);
       saveBriefingsList(next);
@@ -674,6 +679,14 @@ export default function SimDispatchApp() {
       saveActiveBriefingId(null);
     }
     showToast(copy.toastDeleted);
+  };
+
+  const handleDeleteBriefing = (id: string) => {
+    const target = savedBriefings.find((b) => b.id === id);
+    const label = target
+      ? `${target.input.callsign || target.input.flightNumber || target.depAirport.icao} (${target.depAirport.icao} → ${target.arrAirport.icao})`
+      : id;
+    setPendingDeleteBriefing({ id, label });
   };
 
   const handleToggleChecklist = (itemId: string) => {
@@ -838,6 +851,25 @@ export default function SimDispatchApp() {
           {toast}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteBriefing)}
+        title={t.confirm.areYouSure}
+        message={
+          pendingDeleteBriefing
+            ? t.confirm.deleteItemMessage(pendingDeleteBriefing.label)
+            : ""
+        }
+        confirmLabel={t.confirm.deleteButton}
+        cancelLabel={t.confirm.cancelButton}
+        onConfirm={() => {
+          if (pendingDeleteBriefing) {
+            executeDeleteBriefing(pendingDeleteBriefing.id);
+          }
+          setPendingDeleteBriefing(null);
+        }}
+        onCancel={() => setPendingDeleteBriefing(null)}
+      />
     </div>
   );
 }

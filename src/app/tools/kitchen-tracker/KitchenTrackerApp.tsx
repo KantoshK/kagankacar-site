@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useLanguage } from '@/components/LanguageProvider';
+import ConfirmDialog from '@/components/ConfirmDialog';
 import './kitchen-tracker.css';
 import {
   PantryItem,
@@ -99,8 +100,14 @@ const APP_TEXT = {
 } as const;
 
 export default function App() {
-  const { locale } = useLanguage();
+  const { locale, t } = useLanguage();
   const copy = APP_TEXT[locale];
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    onConfirm: () => void;
+  } | null>(null);
 
   const [pantryItems, setPantryItems] = useState<PantryItem[]>([]);
   const [shoppingItems, setShoppingItems] = useState<ShoppingItem[]>([]);
@@ -385,25 +392,33 @@ export default function App() {
 
   // Mark Discarded (Waste)
   const handleDiscardItem = (item: PantryItem) => {
-    const newLog: ConsumptionLog = {
-      id: `log-${Date.now()}`,
-      itemId: item.id,
-      itemName: item.name,
-      category: item.category,
-      action: 'discarded',
-      quantity: item.quantity,
-      unit: item.unit,
-      date: getTodayString(),
-      estimatedValue: item.price,
-    };
-    setConsumptionLogs(prev => [newLog, ...prev]);
+    setConfirmState({
+      title: t.confirm.areYouSure,
+      message: t.confirm.deleteItemMessage(item.name),
+      confirmLabel: t.confirm.deleteButton,
+      onConfirm: () => {
+        const newLog: ConsumptionLog = {
+          id: `log-${Date.now()}`,
+          itemId: item.id,
+          itemName: item.name,
+          category: item.category,
+          action: 'discarded',
+          quantity: item.quantity,
+          unit: item.unit,
+          date: getTodayString(),
+          estimatedValue: item.price,
+        };
+        setConsumptionLogs(prev => [newLog, ...prev]);
 
-    if (item.autoRestock) {
-      triggerAutoRestock(item);
-    }
+        if (item.autoRestock) {
+          triggerAutoRestock(item);
+        }
 
-    setPantryItems(prev => prev.filter(i => i.id !== item.id));
-    showToast(copy.discardedToast(item.name));
+        setPantryItems(prev => prev.filter(i => i.id !== item.id));
+        showToast(copy.discardedToast(item.name));
+        setConfirmState(null);
+      },
+    });
   };
 
   // Manual Add to Shopping list
@@ -422,7 +437,17 @@ export default function App() {
   };
 
   const handleDeleteShoppingItem = (id: string) => {
-    setShoppingItems(prev => prev.filter(i => i.id !== id));
+    const target = shoppingItems.find(i => i.id === id);
+    const label = target?.name || id;
+    setConfirmState({
+      title: t.confirm.areYouSure,
+      message: t.confirm.deleteItemMessage(label),
+      confirmLabel: t.confirm.deleteButton,
+      onConfirm: () => {
+        setShoppingItems(prev => prev.filter(i => i.id !== id));
+        setConfirmState(null);
+      },
+    });
   };
 
   const handleAddShoppingItem = (itemData: Omit<ShoppingItem, 'id' | 'createdAt'>) => {
@@ -465,8 +490,16 @@ export default function App() {
   };
 
   const handleClearCompletedShopping = () => {
-    setShoppingItems(prev => prev.filter(i => !i.isChecked));
-    showToast(copy.clearedShoppingToast);
+    setConfirmState({
+      title: t.confirm.clearCompletedTitle,
+      message: t.confirm.clearCompletedMessage,
+      confirmLabel: t.confirm.clearButton,
+      onConfirm: () => {
+        setShoppingItems(prev => prev.filter(i => !i.isChecked));
+        showToast(copy.clearedShoppingToast);
+        setConfirmState(null);
+      },
+    });
   };
 
   // Backup import
@@ -640,6 +673,16 @@ export default function App() {
         title={previewImage?.title}
         subtitle={previewImage?.subtitle}
         onClose={() => setPreviewImage(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title || t.confirm.areYouSure}
+        message={confirmState?.message || ''}
+        confirmLabel={confirmState?.confirmLabel || t.confirm.deleteButton}
+        cancelLabel={t.confirm.cancelButton}
+        onConfirm={() => confirmState?.onConfirm()}
+        onCancel={() => setConfirmState(null)}
       />
     </div>
   );
