@@ -344,13 +344,16 @@ export const ShoppingListView: React.FC<ShoppingListViewProps> = ({
       });
     }
 
-    navigator.clipboard.writeText(text).then(() => {
-      setIsCopied(true);
-      setTimeout(() => setIsCopied(false), 2500);
-    });
+    navigator.clipboard
+      ?.writeText(text)
+      .then(() => {
+        setIsCopied(true);
+        setTimeout(() => setIsCopied(false), 2500);
+      })
+      .catch(() => {});
 
     const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
-    window.open(whatsappUrl, '_blank');
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
   };
 
   const openTransferModal = (item: ShoppingItem) => {

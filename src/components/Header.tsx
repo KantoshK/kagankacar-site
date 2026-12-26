@@ -6,6 +6,7 @@ import { ChevronDown, Check } from "lucide-react";
 import { projects, tools } from "@/data/items";
 import { useLanguage } from "@/components/LanguageProvider";
 import { LOCALES, pickLocalized } from "@/lib/i18n";
+import { isSafeHttpUrl } from "@/lib/urlSafety";
 
 function toggleTheme() {
   const dark = document.documentElement.classList.toggle("dark");
@@ -146,8 +147,8 @@ export default function Header() {
                         topTools.length > 0 ? (
                           topTools.map((tool) => {
                             const title = pickLocalized(tool.title, locale);
-                            const isExternal = tool.kind === "external" && Boolean(tool.url);
-                            const toolHref = isExternal ? tool.url! : `/tools/${tool.slug}`;
+                            const isExternal = tool.kind === "external" && isSafeHttpUrl(tool.url);
+                            const toolHref = isExternal ? tool.url!.trim() : `/tools/${tool.slug}`;
                             const isCurrent = !isExternal && path === toolHref;
 
                             return isExternal ? (
@@ -156,7 +157,7 @@ export default function Header() {
                                 role="menuitem"
                                 href={toolHref}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noopener noreferrer"
                                 onClick={() => setOpenMenu(null)}
                                 className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-xs text-muted transition-colors hover:bg-line/40 hover:text-fg"
                               >

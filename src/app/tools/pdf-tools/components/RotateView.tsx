@@ -316,17 +316,26 @@ export const RotateView: React.FC<RotateViewProps> = ({
   const handleFilesSelected = async (files: File[]) => {
     if (files.length === 0) return;
     const file = files[0];
-    if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
+    const hasAllowedType = !file.type || file.type === 'application/pdf';
+    if (!file.name.toLowerCase().endsWith('.pdf') || !hasAllowedType) {
       onNotify('error', copy.invalidPdfError);
       return;
     }
 
     try {
+      const headerBytes = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+      const headerStr = String.fromCharCode(...headerBytes);
+      if (headerStr !== '%PDF-') {
+        onNotify('error', copy.invalidPdfError);
+        return;
+      }
+
       setIsProcessing(true);
       setProgress(15);
       setProgressStep(copy.analyzingStep);
 
       const pageRotations = await getPDFPagesRotation(file);
+      const safePdfBlob = new Blob([file], { type: 'application/pdf' });
 
       const item: PDFFileItem = {
         id: `rot_${Date.now()}`,
@@ -335,7 +344,7 @@ export const RotateView: React.FC<RotateViewProps> = ({
         size: file.size,
         formattedSize: formatFileSize(file.size),
         lastModified: file.lastModified,
-        previewUrl: URL.createObjectURL(file),
+        previewUrl: URL.createObjectURL(safePdfBlob),
         status: 'ready',
         progress: 0,
         errors: [],

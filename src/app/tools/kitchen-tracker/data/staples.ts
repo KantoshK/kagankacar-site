@@ -377,12 +377,15 @@ export const updatePreset = (
         break;
       }
     }
-    overrides[targetKey] = {
-      ...overrides[targetKey],
-      ...updated,
-      name: newName,
-    };
-    localStorage.setItem(PRESET_OVERRIDES_KEY, JSON.stringify(overrides));
+    const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+    if (!FORBIDDEN_KEYS.has(targetKey)) {
+      overrides[targetKey] = {
+        ...overrides[targetKey],
+        ...updated,
+        name: newName,
+      };
+      localStorage.setItem(PRESET_OVERRIDES_KEY, JSON.stringify(overrides));
+    }
   }
 
   if (typeof window !== 'undefined') {

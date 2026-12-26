@@ -489,6 +489,18 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
   };
 
   const compressAndSetImageFile = async (file: File) => {
+    const ALLOWED_IMAGE_TYPES = new Set([
+      'image/jpeg',
+      'image/jpg',
+      'image/png',
+      'image/webp',
+      'image/gif',
+      'image/avif',
+    ]);
+    if (!ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase()) || file.size > 15 * 1024 * 1024) {
+      return;
+    }
+
     setIsPhotoLoading(true);
     try {
       const dataUrl = await new Promise<string>((resolve, reject) => {
@@ -512,12 +524,12 @@ export const AddItemModal: React.FC<AddItemModalProps> = ({
             canvas.width = width;
             canvas.height = height;
             const ctx = canvas.getContext('2d');
-            if (ctx) {
-              ctx.drawImage(img, 0, 0, width, height);
-              resolve(canvas.toDataURL('image/jpeg', 0.8));
-            } else {
-              resolve(e.target?.result as string);
+            if (!ctx) {
+              reject(new Error('Canvas 2D context unavailable'));
+              return;
             }
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.8));
           };
           img.onerror = reject;
           img.src = e.target?.result as string;

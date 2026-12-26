@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkApiRateLimit, getClientIpKey } from "@/lib/adminAuth";
 
 export const dynamic = "force-dynamic";
 
 const AWC_USER_AGENT = "SimDispatch-Briefing/1.0 (+https://kagankacar.vercel.app)";
+const MAX_IDS_QUERY_LEN = 128;
 
 interface AwcMetarRaw {
   icaoId?: string;
@@ -112,9 +114,7 @@ function buildDecodedSummary(metar: AwcMetarRaw, ceilingFt: number | null, lang:
     parts.push(
       lang === "tr"
         ? `Rüzgâr ${dir}°/${metar.wspd} kt${gust}`
-        : lang === "de"
-          ? `Wind ${dir}°/${metar.wspd} kt${gust}`
-          : `Wind ${dir}°/${metar.wspd} kt${gust}`
+        : `Wind ${dir}°/${metar.wspd} kt${gust}`
     );
   }
   if (metar.visib !== undefined && metar.visib !== null) {
@@ -168,9 +168,28 @@ function buildDecodedSummary(metar: AwcMetarRaw, ceilingFt: number | null, lang:
 }
 
 export async function GET(req: NextRequest) {
+  const lang = parseLang(req.nextUrl.searchParams.get("locale"));
+  const ipKey = getClientIpKey(req);
+  const rate = checkApiRateLimit("sim-weather", ipKey, 30, 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      {
+        error:
+          lang === "tr"
+            ? "Çok fazla hava durumu isteği gönderildi. Lütfen kısa süre sonra tekrar deneyin."
+            : lang === "de"
+              ? "Zu viele Wetteranfragen. Bitte kurz warten und erneut versuchen."
+              : "Too many weather requests. Please try again shortly.",
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(rate.retryAfterSec ?? 30) },
+      }
+    );
+  }
+
   try {
-    const rawIds = req.nextUrl.searchParams.get("ids") || "";
-    const lang = parseLang(req.nextUrl.searchParams.get("locale"));
+    const rawIds = (req.nextUrl.searchParams.get("ids") || "").slice(0, MAX_IDS_QUERY_LEN);
     const stations = Array.from(
       new Set(
         rawIds
@@ -201,7 +220,7 @@ export async function GET(req: NextRequest) {
         {
           headers: { "User-Agent": AWC_USER_AGENT, Accept: "application/json" },
           signal: AbortSignal.timeout(9000),
-          cache: "no-store",
+          next: { revalidate: 120 },
         }
       ),
       fetch(
@@ -209,20 +228,21 @@ export async function GET(req: NextRequest) {
         {
           headers: { "User-Agent": AWC_USER_AGENT, Accept: "application/json" },
           signal: AbortSignal.timeout(9000),
-          cache: "no-store",
+          next: { revalidate: 120 },
         }
       ),
     ]);
 
     if (!metarRes.ok && !tafRes.ok) {
+      console.error("[sim-dispatch/weather] Upstream failed:", metarRes.status, tafRes.status);
       return NextResponse.json(
         {
           error:
             lang === "tr"
-              ? `Aviation Weather servisinden yanıt alınamadı (HTTP ${metarRes.status}).`
+              ? "Canlı hava durumu servisi şu an yanıt vermiyor."
               : lang === "de"
-                ? `Keine Antwort vom Aviation-Weather-Dienst (HTTP ${metarRes.status}).`
-                : `Aviation Weather service unavailable (HTTP ${metarRes.status}).`,
+                ? "Der Live-Wetterdienst antwortet derzeit nicht."
+                : "Live weather service is temporarily unavailable.",
         },
         { status: 502 }
       );
@@ -307,9 +327,26 @@ export async function GET(req: NextRequest) {
       };
     });
 
-    return NextResponse.json({ stations: results, fetchedAt: new Date().toISOString() });
+    return NextResponse.json(
+      { stations: results, fetchedAt: new Date().toISOString() },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
+        },
+      }
+    );
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Unknown weather error";
-    return NextResponse.json({ error: message }, { status: 502 });
+    console.error("[sim-dispatch/weather] Error:", err);
+    return NextResponse.json(
+      {
+        error:
+          lang === "tr"
+            ? "Canlı hava durumu alınamadı."
+            : lang === "de"
+              ? "Live-Wetterdaten konnten nicht geladen werden."
+              : "Failed to fetch live weather data.",
+      },
+      { status: 502 }
+    );
   }
 }

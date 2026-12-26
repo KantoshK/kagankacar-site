@@ -577,7 +577,7 @@ export const ImageToPdfView: React.FC<ImageToPdfViewProps> = ({
         ref={fileInputRef}
         type="file"
         multiple
-        accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.svg,.avif"
+        accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif"
         onChange={handleManualSelect}
         className="hidden"
       />

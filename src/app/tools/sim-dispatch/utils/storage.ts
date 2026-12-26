@@ -8,13 +8,27 @@ const LEGACY_HISTORY_KEY = 'aerodispatch.history.v1';
 const LEGACY_UNIT_KEY = 'aerodispatch.unit.v1';
 const LEGACY_ACTIVE_ID_KEY = 'aerodispatch.activeId.v1';
 
+function isValidBriefing(item: unknown): item is FlightBriefing {
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+  const b = item as Record<string, unknown>;
+  return (
+    typeof b.id === 'string' &&
+    typeof b.createdAt === 'string' &&
+    Boolean(b.depAirport && typeof b.depAirport === 'object') &&
+    Boolean(b.arrAirport && typeof b.arrAirport === 'object') &&
+    Boolean(b.aircraft && typeof b.aircraft === 'object') &&
+    Boolean(b.dispatch && typeof b.dispatch === 'object') &&
+    Boolean(b.fuelWeight && typeof b.fuelWeight === 'object')
+  );
+}
+
 export function loadSavedBriefings(): FlightBriefing[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(HISTORY_KEY) ?? localStorage.getItem(LEGACY_HISTORY_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.slice(0, 40).filter(isValidBriefing) : [];
   } catch {
     return [];
   }

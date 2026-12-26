@@ -271,7 +271,8 @@ export function createPDFFileItem(
   let previewUrl: string | undefined;
   if (validation.isValid && typeof window !== 'undefined' && window.URL) {
     try {
-      previewUrl = URL.createObjectURL(file);
+      const pdfBlob = new Blob([file], { type: 'application/pdf' });
+      previewUrl = URL.createObjectURL(pdfBlob);
     } catch {
       // Ignore URL creation failure
     }
@@ -527,8 +528,9 @@ export function parsePageRangeString(
         };
       }
 
-      for (let p = start; p <= end; p++) {
-        if (p <= maxPages) {
+      const clampedEnd = Math.min(end, maxPages);
+      if (start <= maxPages) {
+        for (let p = start; p <= clampedEnd; p++) {
           pageSet.add(p);
         }
       }
@@ -555,6 +557,17 @@ export function parsePageRangeString(
   }
 
   return { pages: sortedPages };
+}
+
+function sanitizeArchiveFileName(rawName: string, fallbackIndex: number): string {
+  const base = rawName
+    .replace(/[/\\:*?"<>|\u0000-\u001f]/g, '_')
+    .replace(/\.{2,}/g, '.')
+    .replace(/^\.+/, '')
+    .trim()
+    .slice(0, 120);
+  const safe = base || `split_${fallbackIndex + 1}`;
+  return safe.toLowerCase().endsWith('.pdf') ? safe : `${safe}.pdf`;
 }
 
 /**
@@ -597,10 +610,7 @@ export async function splitPDF(
     const blob = new Blob([new Uint8Array(pdfBytes)], { type: 'application/pdf' });
     const url = URL.createObjectURL(blob);
 
-    let cleanName = group.name.trim();
-    if (!cleanName.toLowerCase().endsWith('.pdf')) {
-      cleanName = `${cleanName}.pdf`;
-    }
+    const cleanName = sanitizeArchiveFileName(group.name, i);
 
     results.push({
       id: `split_file_${Date.now()}_${i}_${Math.random().toString(36).substr(2, 4)}`,
@@ -632,9 +642,18 @@ export async function createZipOfSplitFiles(
   onProgress?: (progress: number) => void
 ): Promise<Blob> {
   const zip = new JSZip();
+  const usedNames = new Set<string>();
 
-  splitResult.files.forEach((item) => {
-    zip.file(item.fileName, item.blob);
+  splitResult.files.forEach((item, idx) => {
+    let safeName = sanitizeArchiveFileName(item.fileName, idx);
+    if (usedNames.has(safeName.toLowerCase())) {
+      const stem = safeName.replace(/\.pdf$/i, '');
+      let n = 2;
+      while (usedNames.has(`${stem}_${n}.pdf`.toLowerCase())) n += 1;
+      safeName = `${stem}_${n}.pdf`;
+    }
+    usedNames.add(safeName.toLowerCase());
+    zip.file(safeName, item.blob);
   });
 
   return await zip.generateAsync(

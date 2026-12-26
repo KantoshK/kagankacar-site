@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState, useCallback } from "react";
 import { Undo2, Redo2, RotateCcw } from "lucide-react";
 import type { SiteContent, Project, Tool, Link as SiteLink, ToolKind, LinkIcon } from "@/data/items";
 import type { LocalizedText } from "@/lib/i18n";
+import { isSafeGitHubCommitUrl } from "@/lib/urlSafety";
 import { useLanguage } from "@/components/LanguageProvider";
 
 type AdminTab = "projects" | "tools" | "site";
@@ -73,6 +74,7 @@ export default function AdminPanel() {
   const [authError, setAuthError] = useState<string | null>(null);
 
   const [content, setContent] = useState<SiteContent | null>(null);
+  const [contentSha, setContentSha] = useState<string | undefined>(undefined);
   const [savedSnapshot, setSavedSnapshot] = useState<SiteContent | null>(null);
   const [history, setHistory] = useState<SiteContent[]>([]);
   const [future, setFuture] = useState<SiteContent[]>([]);
@@ -97,18 +99,19 @@ export default function AdminPanel() {
       setAuthenticated(false);
       return;
     }
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error || "Failed to load content");
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.content) {
+      throw new Error(data?.error || "Failed to load content");
     }
     const loaded = cloneContent(data.content);
     setContent(loaded);
+    setContentSha(typeof data.sha === "string" ? data.sha : undefined);
     setSavedSnapshot(cloneContent(loaded));
     setHistory([]);
     setFuture([]);
     setUndoToast(null);
     lastEditRef.current = { groupKey: null, at: 0 };
-    setStorage(data.storage);
+    setStorage(data.storage === "github" ? "github" : "local");
   }, []);
 
   useEffect(() => {
@@ -116,11 +119,11 @@ export default function AdminPanel() {
     (async () => {
       try {
         const res = await fetch("/api/admin/session", { cache: "no-store" });
-        const data = await res.json();
-        if (!active) return;
+        const data = await res.json().catch(() => null);
+        if (!active || !data) return;
         setConfigured(Boolean(data.configured));
-        setStorage(data.storage === "github" ? "github" : "local");
         if (data.authenticated) {
+          setStorage(data.storage === "github" ? "github" : "local");
           setAuthenticated(true);
           await loadContent();
         }
@@ -147,9 +150,9 @@ export default function AdminPanel() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setAuthError(data.error || "Login failed");
+        setAuthError(data?.error || "Login failed");
         return;
       }
       setPassword("");
@@ -163,14 +166,23 @@ export default function AdminPanel() {
   };
 
   const handleLogout = async () => {
-    await fetch("/api/admin/logout", { method: "POST" });
-    setAuthenticated(false);
-    setContent(null);
-    setSavedSnapshot(null);
-    setHistory([]);
-    setFuture([]);
-    setUndoToast(null);
-    setStatusMsg(null);
+    try {
+      const res = await fetch("/api/admin/logout", { method: "POST" });
+      if (!res.ok) {
+        setStatusMsg({ type: "error", text: "Sign out failed. Please try again." });
+        return;
+      }
+      setAuthenticated(false);
+      setContent(null);
+      setContentSha(undefined);
+      setSavedSnapshot(null);
+      setHistory([]);
+      setFuture([]);
+      setUndoToast(null);
+      setStatusMsg(null);
+    } catch {
+      setStatusMsg({ type: "error", text: "Sign out failed. Please try again." });
+    }
   };
 
   const updateContent = (
@@ -261,19 +273,25 @@ export default function AdminPanel() {
       const res = await fetch("/api/admin/content", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, sha: contentSha }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setStatusMsg({ type: "error", text: data.error || "Save failed" });
+        setStatusMsg({ type: "error", text: data?.error || "Save failed" });
         return;
+      }
+      if (typeof data?.sha === "string") {
+        setContentSha(data.sha);
       }
       setSavedSnapshot(cloneContent(content));
       setUndoToast(null);
       setStatusMsg({
         type: "success",
-        text: data.storage === "github" ? a.savedMessageGithub : a.savedMessageLocal,
-        commitUrl: data.commitUrl,
+        text: data?.storage === "github" ? a.savedMessageGithub : a.savedMessageLocal,
+        commitUrl:
+          typeof data?.commitUrl === "string" && isSafeGitHubCommitUrl(data.commitUrl)
+            ? data.commitUrl
+            : undefined,
       });
     } catch (err: unknown) {
       setStatusMsg({
@@ -305,9 +323,8 @@ export default function AdminPanel() {
 
         {!configured && (
           <div className="mt-6 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-fg">
-            <code>ADMIN_PASSWORD</code> env variable is not set yet. Add{" "}
-            <code>ADMIN_PASSWORD</code> (min 6 chars) and <code>GITHUB_TOKEN</code> in{" "}
-            <code>.env.local</code> or your Vercel/Netlify project settings.
+            Admin access is not configured on this server yet. Set the required environment
+            variables in your deployment settings.
           </div>
         )}
 
@@ -490,11 +507,11 @@ export default function AdminPanel() {
           }`}
         >
           <span>{statusMsg.text}</span>
-          {statusMsg.commitUrl && (
+          {statusMsg.commitUrl && isSafeGitHubCommitUrl(statusMsg.commitUrl) && (
             <a
               href={statusMsg.commitUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="underline hover:opacity-80"
             >
               Commit ↗

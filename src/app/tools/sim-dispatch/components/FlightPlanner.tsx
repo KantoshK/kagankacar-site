@@ -233,7 +233,7 @@ export function FlightPlanner({
     ci: Boolean(input.aircraftId),
   });
 
-  // Resolve custom non-catalog ARR airport coordinates automatically
+  // Resolve custom non-catalog ARR airport coordinates automatically (debounced)
   useEffect(() => {
     const code = input.arrIcao.trim().toUpperCase();
     if (code.length !== 4 || arrCatalog) {
@@ -241,22 +241,25 @@ export function FlightPlanner({
       return;
     }
     let cancelled = false;
-    fetch(`/api/sim-dispatch/airport-info?icao=${encodeURIComponent(code)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && data && typeof data.lat === 'number' && typeof data.lon === 'number') {
-          setLiveArr(data as AirportInfo);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setLiveArr(null);
-      });
+    const timer = setTimeout(() => {
+      fetch(`/api/sim-dispatch/airport-info?icao=${encodeURIComponent(code)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!cancelled && data && typeof data.lat === 'number' && typeof data.lon === 'number') {
+            setLiveArr(data as AirportInfo);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setLiveArr(null);
+        });
+    }, 400);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [input.arrIcao, arrCatalog]);
 
-  // Resolve custom non-catalog ALTN airport coordinates automatically
+  // Resolve custom non-catalog ALTN airport coordinates automatically (debounced)
   useEffect(() => {
     const code = input.altnIcao.trim().toUpperCase();
     if (code.length !== 4 || altnCatalog) {
@@ -264,18 +267,21 @@ export function FlightPlanner({
       return;
     }
     let cancelled = false;
-    fetch(`/api/sim-dispatch/airport-info?icao=${encodeURIComponent(code)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled && data && typeof data.lat === 'number' && typeof data.lon === 'number') {
-          setLiveAltn(data as AirportInfo);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setLiveAltn(null);
-      });
+    const timer = setTimeout(() => {
+      fetch(`/api/sim-dispatch/airport-info?icao=${encodeURIComponent(code)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!cancelled && data && typeof data.lat === 'number' && typeof data.lon === 'number') {
+            setLiveAltn(data as AirportInfo);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setLiveAltn(null);
+        });
+    }, 400);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [input.altnIcao, altnCatalog]);
 

@@ -1,7 +1,7 @@
 {
   "site": {
     "name": "Kagan Kacar",
-    "url": "https://example.com",
+    "url": "https://kagankacar.vercel.app",
     "description": {
       "en": "Kagan Kacar's projects, small web tools and contact links.",
       "tr": "Kagan Kacar'ın projeleri, küçük web araçları ve iletişim bağlantıları.",
@@ -124,8 +124,7 @@
         "tr": "Description",
         "de": "Description"
       },
-      "kind": "builtin",
-      "url": "https://"
+      "kind": "builtin"
     }
   ],
   "links": [

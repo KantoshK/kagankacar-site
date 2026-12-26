@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { isAdminAuthenticated, isAdminConfigured } from "@/lib/adminAuth";
+import {
+  hasDedicatedSessionSecret,
+  isAdminAuthenticated,
+  isAdminConfigured,
+  NO_STORE_HEADERS,
+} from "@/lib/adminAuth";
 import { getStorageMode } from "@/lib/contentStorage";
 
 export const dynamic = "force-dynamic";
@@ -7,9 +12,22 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const configured = isAdminConfigured();
   const authenticated = configured ? await isAdminAuthenticated() : false;
-  return NextResponse.json({
-    configured,
-    authenticated,
-    storage: getStorageMode(),
-  });
+
+  // Do not disclose internal storage configuration to unauthenticated callers
+  if (!authenticated) {
+    return NextResponse.json(
+      { configured, authenticated: false },
+      { headers: NO_STORE_HEADERS }
+    );
+  }
+
+  return NextResponse.json(
+    {
+      configured,
+      authenticated: true,
+      storage: getStorageMode(),
+      hasSessionSecret: hasDedicatedSessionSecret(),
+    },
+    { headers: NO_STORE_HEADERS }
+  );
 }

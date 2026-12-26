@@ -109,7 +109,19 @@ export async function addHistoryItem(
       const request = store.put(fullItem);
 
       request.onsuccess = () => {
-        resolve(fullItem);
+        // Keep history bounded to 50 newest entries
+        const allReq = store.getAll();
+        allReq.onsuccess = () => {
+          const all = (allReq.result as HistoryItem[]) || [];
+          if (all.length > 50) {
+            all
+              .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+              .slice(50)
+              .forEach((old) => store.delete(old.id));
+          }
+          resolve(fullItem);
+        };
+        allReq.onerror = () => resolve(fullItem);
       };
 
       request.onerror = () => {

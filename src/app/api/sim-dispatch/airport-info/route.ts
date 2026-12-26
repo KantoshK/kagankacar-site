@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkApiRateLimit, getClientIpKey } from "@/lib/adminAuth";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,15 @@ function sanitizeAirportCode(raw: unknown): string | null {
 }
 
 export async function GET(req: NextRequest) {
+  const ipKey = getClientIpKey(req);
+  const rate = checkApiRateLimit("sim-airport", ipKey, 30, 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Too many airport lookup requests. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec ?? 30) } }
+    );
+  }
+
   try {
     const icao = sanitizeAirportCode(req.nextUrl.searchParams.get("icao"));
     if (!icao) {
@@ -37,7 +47,7 @@ export async function GET(req: NextRequest) {
       {
         headers: { "User-Agent": AWC_USER_AGENT, Accept: "application/json" },
         signal: AbortSignal.timeout(8000),
-        cache: "no-store",
+        next: { revalidate: 86400 },
       }
     );
 
@@ -59,20 +69,30 @@ export async function GET(req: NextRequest) {
 
     const elevFt = typeof st.elev === "number" ? Math.round(st.elev * 3.28084) : 0;
 
-    return NextResponse.json({
-      icao,
-      iata: (st.iataId || "").toUpperCase(),
-      name: st.site || st.name || `${icao} Airport`,
-      city: st.state || st.site || icao,
-      country: st.country || "",
-      lat: st.lat,
-      lon: st.lon,
-      elevationFt: elevFt,
-      runways: [],
-      source: "live",
-    });
+    return NextResponse.json(
+      {
+        icao,
+        iata: (st.iataId || "").toUpperCase(),
+        name: st.site || st.name || `${icao} Airport`,
+        city: st.state || st.site || icao,
+        country: st.country || "",
+        lat: st.lat,
+        lon: st.lon,
+        elevationFt: elevFt,
+        runways: [],
+        source: "live",
+      },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
+        },
+      }
+    );
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Failed to fetch airport info";
-    return NextResponse.json({ error: message }, { status: 502 });
+    console.error("[sim-dispatch/airport-info] Error:", err);
+    return NextResponse.json(
+      { error: "Failed to fetch airport information." },
+      { status: 502 }
+    );
   }
 }

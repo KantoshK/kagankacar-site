@@ -4,6 +4,7 @@ import Link from "next/link";
 import { tools } from "@/data/items";
 import { useLanguage } from "@/components/LanguageProvider";
 import { pickLocalized } from "@/lib/i18n";
+import { isSafeHttpUrl } from "@/lib/urlSafety";
 
 export default function ToolsContent() {
   const { locale, t } = useLanguage();
@@ -20,15 +21,15 @@ export default function ToolsContent() {
           {visibleTools.map((tool) => {
             const title = pickLocalized(tool.title, locale);
             const description = pickLocalized(tool.description, locale);
-            const isExternal = tool.kind === "external" && Boolean(tool.url);
+            const isExternal = tool.kind === "external" && isSafeHttpUrl(tool.url);
 
             return (
               <li key={tool.slug} className="border-b border-line">
                 {isExternal ? (
                   <a
-                    href={tool.url}
+                    href={tool.url!.trim()}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="group block py-5"
                   >
                     <h2 className="flex items-center gap-2 font-medium transition-colors group-hover:text-accent">

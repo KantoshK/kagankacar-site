@@ -533,9 +533,10 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       e.stopPropagation();
       e.preventDefault();
     }
-    const previewUrl = URL.createObjectURL(item.fileBlob);
-    const dummyFile = new File([item.fileBlob], item.fileName, {
-      type: item.fileBlob.type || 'application/pdf',
+    const safeBlob = new Blob([item.fileBlob], { type: 'application/pdf' });
+    const previewUrl = URL.createObjectURL(safeBlob);
+    const dummyFile = new File([safeBlob], item.fileName, {
+      type: 'application/pdf',
     });
     onPreviewPDF({
       id: item.id,
