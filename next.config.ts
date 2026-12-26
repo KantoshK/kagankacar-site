@@ -1,8 +1,11 @@
 import type { NextConfig } from "next";
 
+const devAnalyticsScriptSrc =
+  process.env.NODE_ENV !== "production" ? " https://va.vercel-scripts.com" : "";
+
 const baseCsp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval'${devAnalyticsScriptSrc}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
