@@ -141,16 +141,16 @@
       "icon": "instagram"
     },
     {
-      "label": "GitHub",
-      "handle": "KantoshK",
-      "href": "https://github.com/KantoshK",
-      "icon": "github"
-    },
-    {
       "label": "LinkedIn",
       "handle": "in/kagankacar",
       "href": "https://linkedin.com/in/kagankacar",
       "icon": "linkedin"
+    },
+    {
+      "label": "GitHub",
+      "handle": "KantoshK",
+      "href": "https://github.com/KantoshK",
+      "icon": "github"
     }
   ]
 }
