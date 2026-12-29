@@ -62,6 +62,11 @@ const TR_GLOSSARY: Record<string, GlossaryEntry> = {
     what: 'Dünya genelinde saat dilimi karışıklığını önlemek için havacılıkta tüm uçuş planları ve METAR/TAF raporları UTC (Zulu, "Z") saatine göre düzenlenir.',
     howToSet: 'Planladığınız kalkış saatini UTC olarak girin; örneğin Türkiye saati (TSİ) = UTC + 3 saattir.',
   },
+  airac: {
+    title: 'AIRAC Döngüsü (Navigasyon Veritabanı)',
+    what: 'AIRAC (Aeronautical Information Regulation And Control), dünya genelindeki airway, waypoint, SID/STAR ve pist verilerinin her 28 günde bir güncellenen sürüm kodudur (YYCC, ör. 1802 veya 2613).',
+    howToSet: 'Simülatörünüzdeki FMC/MCDU veritabanı sürümünü seçin (ör. X-Plane 11 varsayılanı için 1802, güncel Navigraph için 2613) veya özel 4 haneli döngü girin.',
+  },
   routeDist: {
     title: 'Rota Mesafesi & Büyük Çember (GC)',
     what: 'Büyük çember (Great Circle) iki nokta arasındaki en kısa mesafedir; gerçek uçuş rotası ise airway ve SID/STAR kıvrımları nedeniyle genellikle %4–12 daha uzundur.',
@@ -225,6 +230,11 @@ const EN_GLOSSARY: Record<string, GlossaryEntry> = {
     what: 'All aviation flight plans and METAR/TAF weather reports use Coordinated Universal Time (UTC / "Z") to eliminate time-zone ambiguity.',
     howToSet: 'Enter your scheduled off-block departure time in UTC.',
   },
+  airac: {
+    title: 'AIRAC Cycle (NavData Version)',
+    what: 'AIRAC (Aeronautical Information Regulation And Control) is the 28-day navigation database cycle code (YYCC, e.g. 1802 or 2613) governing airways, waypoints, and SID/STAR revisions.',
+    howToSet: 'Match the NavData cycle installed in your simulator FMC/MCDU (e.g. 1802 for default X-Plane 11, 2613 for current Navigraph), or enter any custom 4-digit cycle.',
+  },
   routeDist: {
     title: 'Route Distance & Great Circle (GC)',
     what: 'Great Circle is the shortest spherical distance between two airports; actual airway and SID/STAR routing is typically 4–12% longer.',
@@ -387,6 +397,11 @@ const DE_GLOSSARY: Record<string, GlossaryEntry> = {
     title: 'Abflugzeit (STD — UTC / Zulu)',
     what: 'In der Luftfahrt werden alle Flugpläne sowie METAR-/TAF-Berichte in UTC (Zulu, „Z“) angegeben, um Zeitzonenfehler zu vermeiden.',
     howToSet: 'Gib die geplante Off-Block-Abflugzeit in UTC ein (MEZ = UTC+1, MESZ = UTC+2).',
+  },
+  airac: {
+    title: 'AIRAC-Zyklus (Navigationsdatenbank)',
+    what: 'AIRAC (Aeronautical Information Regulation And Control) ist der 28-tägige Versionscode (YYCC, z. B. 1802 oder 2613) für Luftstraßen, Wegpunkte und SID/STAR-Verfahren.',
+    howToSet: 'Wähle den im Simulator-FMC/MCDU installierten Zyklus (z. B. 1802 für X-Plane 11 Standard, 2613 für aktuelles Navigraph) oder gib einen eigenen 4-stelligen Code ein.',
   },
   routeDist: {
     title: 'Routendistanz & Großkreis (GC)',

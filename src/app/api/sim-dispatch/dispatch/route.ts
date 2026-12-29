@@ -15,6 +15,10 @@ import type {
   RunwayInfo,
   WaypointItem,
 } from "@/app/tools/sim-dispatch/types/aviation";
+import {
+  getAiracMetadata,
+  normalizeAiracCycle,
+} from "@/app/tools/sim-dispatch/data/airac";
 
 export const dynamic = "force-dynamic";
 
@@ -431,6 +435,11 @@ export async function POST(req: NextRequest) {
     }
 
     const lang = parseLang(body.locale);
+    const airacCode = normalizeAiracCycle(body.airacCycle);
+    const airacMeta = getAiracMetadata(airacCode);
+    const airacEffectiveLabel = `${airacMeta.effectiveStart} – ${airacMeta.effectiveEnd}`;
+    const notamYearSuffix = airacCode.slice(0, 2);
+
     const depAirport = sanitizeAirport(body.depAirport);
     const arrAirport = sanitizeAirport(body.arrAirport);
     const altnAirport = body.altnAirport ? sanitizeAirport(body.altnAirport) : null;
@@ -472,24 +481,74 @@ export async function POST(req: NextRequest) {
     const estimatedHeadwindKts = Math.round(jetBase * Math.cos(jetAngleRad));
     const upperWindLabel = `${270 + ((bearing % 30) - 15)}/${Math.max(12, Math.abs(jetBase) + 14)}`;
 
-    const routeFactor = Number((gcDist < 300 ? 1.09 : gcDist < 1200 ? 1.06 : 1.04).toFixed(2));
+    const routeFactor = Number(
+      (
+        (gcDist < 300 ? 1.09 : gcDist < 1200 ? 1.06 : 1.04) +
+        (airacMeta.isLegacy ? 0.02 : 0)
+      ).toFixed(2)
+    );
     const tocDistanceNm = Math.min(Math.round(gcDist * 0.35), aircraft.defaultClimbDistNm || 95);
     const todDistanceNm = Math.min(
       Math.round(gcDist * 0.35),
       Math.max(25, Math.round((cruiseFt / 1000) * (aircraft.defaultDescentRatio || 3.1)))
     );
 
-    const sidFix = deterministicCode(`${depAirport.icao}-${depRwy.ident}-SID`);
-    const mid1Fix = deterministicCode(`${depAirport.icao}-${arrAirport.icao}-M1`);
-    const mid2Fix = deterministicCode(`${depAirport.icao}-${arrAirport.icao}-M2`);
-    const starFix = deterministicCode(`${arrAirport.icao}-${arrRwy.ident}-STAR`);
+    // AIRAC-era seed so switching between cycles (e.g. 1802 vs 2613) reflects era navdata revisions
+    const cycleSeed = `${airacMeta.era}-${airacCode}`;
+    const sidFix = deterministicCode(`${depAirport.icao}-${depRwy.ident}-SID-${airacMeta.era}`);
+    const mid1Fix = deterministicCode(`${depAirport.icao}-${arrAirport.icao}-M1-${cycleSeed}`);
+    const mid2Fix = deterministicCode(`${depAirport.icao}-${arrAirport.icao}-M2-${cycleSeed}`);
+    const starFix = deterministicCode(`${arrAirport.icao}-${arrRwy.ident}-STAR-${airacMeta.era}`);
 
-    const sid = `${sidFix}1${depRwy.ident.replace(/\D/g, "").slice(-1) || "A"}`;
-    const star = `${starFix}2${arrRwy.ident.replace(/\D/g, "").slice(-1) || "A"}`;
-    const approachType = arrRwy.hasIls ? `ILS Z RWY ${arrRwy.ident}` : `RNP RWY ${arrRwy.ident}`;
+    const sidRev = airacMeta.isLegacy
+      ? 1 + (airacMeta.cycleNum % 2)
+      : airacMeta.era === "transition"
+        ? 2 + (airacMeta.cycleNum % 3)
+        : 3 + (airacMeta.cycleNum % 4);
+    const starRev = airacMeta.isLegacy
+      ? 1 + ((airacMeta.cycleNum + 1) % 2)
+      : airacMeta.era === "transition"
+        ? 2 + ((airacMeta.cycleNum + 1) % 3)
+        : 4 + (airacMeta.cycleNum % 3);
 
-    const airwayMain = isEastbound ? "UM859" : "UN616";
-    const airwaySecond = isEastbound ? "UL610" : "UT32";
+    const depDesigLetters = "ABCDEFGHJKMNPRSTVWXYZ";
+    const depLetter =
+      depDesigLetters[
+        (Number(depRwy.ident.replace(/\D/g, "")) + airacMeta.year) % depDesigLetters.length
+      ];
+    const arrLetter =
+      depDesigLetters[
+        (Number(arrRwy.ident.replace(/\D/g, "")) + airacMeta.cycleNum + 3) % depDesigLetters.length
+      ];
+
+    const sid = `${sidFix}${sidRev}${depLetter}`;
+    const star = `${starFix}${starRev}${arrLetter}`;
+    const approachType = arrRwy.hasIls
+      ? airacMeta.isLegacy
+        ? `ILS RWY ${arrRwy.ident}`
+        : `ILS Z RWY ${arrRwy.ident}`
+      : airacMeta.isLegacy
+        ? `RNAV (GNSS) RWY ${arrRwy.ident}`
+        : `RNP RWY ${arrRwy.ident}`;
+
+    // Legacy cycles (e.g. 1802) use classic upper ATS airways; modern cycles incorporate updated/FRA DCT legs
+    const legacyEastAirways = ["UM859", "UL610", "UY570", "UA16"];
+    const legacyWestAirways = ["UN616", "UT32", "UL851", "UG8"];
+    const modernEastAirways = ["M859", "L610", "Q41", "Y570"];
+    const modernWestAirways = ["N616", "T32", "L851", "P975"];
+
+    const airwayPool = airacMeta.isLegacy
+      ? isEastbound
+        ? legacyEastAirways
+        : legacyWestAirways
+      : isEastbound
+        ? modernEastAirways
+        : modernWestAirways;
+    const airwayMain = airwayPool[airacMeta.cycleNum % airwayPool.length];
+    const useFraDirect = airacMeta.era === "current" && gcDist >= 350 && cruise.fl >= 280;
+    const airwaySecond = useFraDirect
+      ? "DCT"
+      : airwayPool[(airacMeta.cycleNum + 1) % airwayPool.length];
 
     const tocFrac = Math.min(0.32, Math.max(0.14, tocDistanceNm / gcDist));
     const todFrac = Math.max(0.68, Math.min(0.86, 1 - todDistanceNm / gcDist));
@@ -572,20 +631,20 @@ export async function POST(req: NextRequest) {
 
     const notams: NotamItem[] = [
       {
-        id: `A${depAirport.icao.slice(-2)}01/26`,
+        id: `A${depAirport.icao.slice(-2)}01/${notamYearSuffix}`,
         station: depAirport.icao,
         scope: "RWY",
         severity: "INFO",
         summaryTr:
           lang === "tr"
-            ? `Aktif kalkış pisti RWY ${depRwy.ident} ve ${sid} çıkış prosedürü simülatör brifingi için planlandı.`
+            ? `AIRAC ${airacCode} (${airacEffectiveLabel}) kapsamında aktif kalkış pisti RWY ${depRwy.ident} ve ${sid} çıkış prosedürü planlandı.`
             : lang === "de"
-              ? `Aktive Startbahn RWY ${depRwy.ident} mit Abflugverfahren ${sid} für Simulator-Briefing geplant.`
-              : `Active departure RWY ${depRwy.ident} and ${sid} departure planned for simulator briefing.`,
-        rawHint: `SIM BRIEFING HINT // ${depAirport.icao} DEP RWY ${depRwy.ident} SID ${sid} EXPECT INITIAL CLIMB FL060`,
+              ? `Aktive Startbahn RWY ${depRwy.ident} mit Abflugverfahren ${sid} gemäß AIRAC ${airacCode} (${airacEffectiveLabel}) geplant.`
+              : `Active departure RWY ${depRwy.ident} and ${sid} departure planned under AIRAC ${airacCode} (${airacEffectiveLabel}).`,
+        rawHint: `AIRAC ${airacCode} // ${depAirport.icao} DEP RWY ${depRwy.ident} SID ${sid} EXPECT INITIAL CLIMB FL060`,
       },
       {
-        id: `A${arrAirport.icao.slice(-2)}02/26`,
+        id: `A${arrAirport.icao.slice(-2)}02/${notamYearSuffix}`,
         station: arrAirport.icao,
         scope: arrWeather?.flightCategory === "IFR" || arrWeather?.flightCategory === "LIFR" ? "WX" : "NAVAID",
         severity:
@@ -602,17 +661,44 @@ export async function POST(req: NextRequest) {
                 ? `Geringe Sicht/Untergrenze an ${arrAirport.icao} (${arrWeather.flightCategory}); Minima für ${approachType} prüfen.`
                 : `Low ceiling/visibility at ${arrAirport.icao} (${arrWeather.flightCategory}); review ${approachType} minima before TOD.`
             : lang === "tr"
-              ? `${arrAirport.icao} için ${approachType} yaklaşması ve ${star} gelişi aktif.`
+              ? `${arrAirport.icao} için ${approachType} yaklaşması ve ${star} gelişi (AIRAC ${airacCode}) aktif.`
               : lang === "de"
-                ? `${approachType} Anflug und ${star} Arrival für ${arrAirport.icao} aktiv.`
-                : `${approachType} approach and ${star} arrival active for ${arrAirport.icao}.`,
-        rawHint: `SIM BRIEFING HINT // ${arrAirport.icao} EXP ${approachType} VIA ${star}`,
+                ? `${approachType} Anflug und ${star} Arrival (AIRAC ${airacCode}) für ${arrAirport.icao} aktiv.`
+                : `${approachType} approach and ${star} arrival (AIRAC ${airacCode}) active for ${arrAirport.icao}.`,
+        rawHint: `AIRAC ${airacCode} // ${arrAirport.icao} EXP ${approachType} VIA ${star}`,
       },
     ];
 
+    // Authentic legacy AIRAC advisory (e.g. 1802 X-Plane 11 default navdata)
+    if (airacMeta.isLegacy) {
+      const hasLtfm =
+        depAirport.icao === "LTFM" || arrAirport.icao === "LTFM" || altnAirport?.icao === "LTFM";
+      const isPreLtfm = airacMeta.year < 2018 || (airacMeta.year === 2018 && airacMeta.cycleNum < 11);
+
+      notams.push({
+        id: `N${airacCode}/${notamYearSuffix}`,
+        station: hasLtfm && isPreLtfm ? "LTFM" : depAirport.icao,
+        scope: "NAVAID",
+        severity: hasLtfm && isPreLtfm ? "CAUTION" : "INFO",
+        summaryTr:
+          hasLtfm && isPreLtfm
+            ? lang === "tr"
+              ? `AIRAC ${airacCode} (${airacEffectiveLabel}) eski veritabanıdır; LTFM bu döngüden sonra açıldığı için varsayılan FMC veritabanında eksik olabilir (LTBA kullanmanız gerekebilir).`
+              : lang === "de"
+                ? `AIRAC ${airacCode} (${airacEffectiveLabel}) ist ein älterer Datensatz; LTFM wurde erst nach diesem Zyklus eröffnet und fehlt ggf. in der Standard-FMC-Datenbank (LTBA prüfen).`
+                : `AIRAC ${airacCode} (${airacEffectiveLabel}) predates LTFM opening; LTFM may be missing in default simulator FMC navdata (consider LTBA or updated navdata).`
+            : lang === "tr"
+              ? `Eski AIRAC ${airacCode} (${airacEffectiveLabel}) seçildi — klasik üst airway yapısı (${airwayMain}/${airwaySecond}) ve eski revizyon prosedürleri uygulandı.`
+              : lang === "de"
+                ? `Älterer AIRAC ${airacCode} (${airacEffectiveLabel}) aktiv — klassische obere Luftstraßen (${airwayMain}/${airwaySecond}) und Legacy-Verfahrensrevisionen angewendet.`
+                : `Legacy AIRAC ${airacCode} (${airacEffectiveLabel}) active — classic upper airways (${airwayMain}/${airwaySecond}) and legacy procedure revisions applied.`,
+        rawHint: `NAVDATA // AIRAC ${airacCode} EFF ${airacMeta.effectiveStart} - ${airacMeta.effectiveEnd}`,
+      });
+    }
+
     if (altnAirport) {
       notams.push({
-        id: `A${altnAirport.icao.slice(-2)}03/26`,
+        id: `A${altnAirport.icao.slice(-2)}03/${notamYearSuffix}`,
         station: altnAirport.icao,
         scope: "OPS",
         severity: altnWeather?.flightCategory === "LIFR" ? "CAUTION" : "INFO",
@@ -641,10 +727,10 @@ export async function POST(req: NextRequest) {
         readbackEnglish: `${depAirport.city} Delivery, ${radio} (${cs}), stand ready for IFR clearance to ${arrAirport.icao}, information Alpha, QNH ${depQnh}. — Readback: Cleared to ${arrAirport.icao} via ${sid} departure, RWY ${depRwy.ident}, initial climb ${initClimb}, squawk 4215.`,
         noteTr:
           lang === "tr"
-            ? `FMC/MCDU içine ${sid} çıkışını ve RWY ${depRwy.ident} pistini girdikten sonra QNH ${depQnh} hPa ayarlayın.`
+            ? `FMC/MCDU üzerinde AIRAC ${airacCode} veritabanını, ${sid} çıkışını ve RWY ${depRwy.ident} pistini doğrulayın; QNH ${depQnh} hPa ayarlayın.`
             : lang === "de"
-              ? `${sid} und RWY ${depRwy.ident} im FMC/MCDU prüfen und QNH ${depQnh} hPa setzen.`
-              : `Verify ${sid} and RWY ${depRwy.ident} in FMC/MCDU and set QNH ${depQnh} hPa.`,
+              ? `AIRAC ${airacCode}, ${sid} und RWY ${depRwy.ident} im FMC/MCDU prüfen und QNH ${depQnh} hPa setzen.`
+              : `Verify AIRAC ${airacCode}, ${sid}, and RWY ${depRwy.ident} in FMC/MCDU and set QNH ${depQnh} hPa.`,
       },
       {
         phase: "Push & Start",
@@ -698,12 +784,14 @@ export async function POST(req: NextRequest) {
 
     const dispatcherNotesTr =
       lang === "tr"
-        ? `${depAirport.icao} → ${arrAirport.icao} (${gcDist} NM) uçuşu için ${aircraft.icao} ile FL${cruise.fl} seyir seviyesi ve ${depRwy.ident}/${arrRwy.ident} pistleri planlandı. Ortalama ${estimatedHeadwindKts >= 0 ? `${estimatedHeadwindKts} kt karşı rüzgâr` : `${Math.abs(estimatedHeadwindKts)} kt arka rüzgâr`} bekleniyor; ${altnAirport ? `yedek meydan ${altnAirport.icao} yakıtı hesaba eklendi.` : "yedek meydan seçilmedi."}`
+        ? `AIRAC ${airacCode} (${airacEffectiveLabel}) verisiyle ${depAirport.icao} → ${arrAirport.icao} (${gcDist} NM) uçuşu için ${aircraft.icao} ile FL${cruise.fl} seyir seviyesi ve ${depRwy.ident}/${arrRwy.ident} pistleri planlandı. Ortalama ${estimatedHeadwindKts >= 0 ? `${estimatedHeadwindKts} kt karşı rüzgâr` : `${Math.abs(estimatedHeadwindKts)} kt arka rüzgâr`} bekleniyor; ${altnAirport ? `yedek meydan ${altnAirport.icao} yakıtı hesaba eklendi.` : "yedek meydan seçilmedi."}`
         : lang === "de"
-          ? `Für ${depAirport.icao} → ${arrAirport.icao} (${gcDist} NM) mit ${aircraft.icao} wurden FL${cruise.fl} sowie die Bahnen ${depRwy.ident}/${arrRwy.ident} geplant. Erwartete Windkomponente: ${estimatedHeadwindKts >= 0 ? `${estimatedHeadwindKts} kt Gegenwind` : `${Math.abs(estimatedHeadwindKts)} kt Rückenwind`}${altnAirport ? `; Ausweichflughafen ${altnAirport.icao} ist im Treibstoffplan enthalten.` : "."}`
-          : `Planned ${depAirport.icao} → ${arrAirport.icao} (${gcDist} NM) on ${aircraft.icao} at FL${cruise.fl} via RWY ${depRwy.ident}/${arrRwy.ident}. Expected enroute wind: ${estimatedHeadwindKts >= 0 ? `${estimatedHeadwindKts} kt headwind` : `${Math.abs(estimatedHeadwindKts)} kt tailwind`}${altnAirport ? `, with alternate ${altnAirport.icao} factored into reserves.` : "."}`;
+          ? `Mit AIRAC ${airacCode} (${airacEffectiveLabel}) für ${depAirport.icao} → ${arrAirport.icao} (${gcDist} NM) mit ${aircraft.icao}: FL${cruise.fl} und Bahnen ${depRwy.ident}/${arrRwy.ident} geplant. Erwartete Windkomponente: ${estimatedHeadwindKts >= 0 ? `${estimatedHeadwindKts} kt Gegenwind` : `${Math.abs(estimatedHeadwindKts)} kt Rückenwind`}${altnAirport ? `; Ausweichflughafen ${altnAirport.icao} ist im Treibstoffplan enthalten.` : "."}`
+          : `Planned under AIRAC ${airacCode} (${airacEffectiveLabel}) for ${depAirport.icao} → ${arrAirport.icao} (${gcDist} NM) on ${aircraft.icao} at FL${cruise.fl} via RWY ${depRwy.ident}/${arrRwy.ident}. Expected enroute wind: ${estimatedHeadwindKts >= 0 ? `${estimatedHeadwindKts} kt headwind` : `${Math.abs(estimatedHeadwindKts)} kt tailwind`}${altnAirport ? `, with alternate ${altnAirport.icao} factored into reserves.` : "."}`;
 
     const dispatch: DispatchAIResult = {
+      airacCycle: airacCode,
+      airacEffectiveLabel,
       recommendedDepRunway: depRwy.ident,
       recommendedArrRunway: arrRwy.ident,
       depRunwayReason: depRwy.reason,

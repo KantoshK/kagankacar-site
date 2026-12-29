@@ -107,6 +107,8 @@ export interface AtcScriptItem {
 }
 
 export interface DispatchAIResult {
+  airacCycle?: string;
+  airacEffectiveLabel?: string;
   recommendedDepRunway: string;
   recommendedArrRunway: string;
   depRunwayReason: string;
@@ -185,6 +187,7 @@ export interface FlightPlanInput {
   taxiMinutes: number;
   departureTimeUtc: string;
   simulator: '' | 'X-Plane 11' | 'X-Plane 12' | 'MSFS 2020/2024' | 'Prepar3D';
+  airacCycle?: string;
 }
 
 export interface FlightBriefing {

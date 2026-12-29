@@ -16,6 +16,7 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import type { Locale } from "@/lib/i18n";
 import { getAircraftById } from "./data/aircraft";
 import { getAirlineById } from "./data/airlines";
+import { DEFAULT_AIRAC_CYCLE, normalizeAiracCycle } from "./data/airac";
 import { findCatalogAirport } from "./data/airports";
 import {
   buildComputedWaypoints,
@@ -63,6 +64,7 @@ const DEFAULT_INPUT: FlightPlanInput = {
   taxiMinutes: 18,
   departureTimeUtc: "",
   simulator: "",
+  airacCycle: DEFAULT_AIRAC_CYCLE,
 };
 
 const APP_COPY: Record<
@@ -92,6 +94,8 @@ const APP_COPY: Record<
     toastWxFailed: string;
     toastAltnUpdated: (icao: string, nm: number) => string;
     toastAltnFailed: string;
+    toastAiracUpdated: (cycle: string) => string;
+    toastAiracFailed: string;
     toastSaved: string;
     toastDeleted: string;
     simDisclaimer: string;
@@ -128,6 +132,8 @@ const APP_COPY: Record<
     toastWxFailed: "Failed to refresh weather.",
     toastAltnUpdated: (icao, nm) => `Alternate updated to ${icao} (${nm} NM)`,
     toastAltnFailed: "Failed to update alternate airport.",
+    toastAiracUpdated: (cycle) => `NavData updated to AIRAC ${cycle}`,
+    toastAiracFailed: "Failed to switch AIRAC cycle.",
     toastSaved: "Flight plan saved",
     toastDeleted: "Saved plan deleted",
     simDisclaimer: "For flight simulation use only.",
@@ -163,6 +169,8 @@ const APP_COPY: Record<
     toastWxFailed: "Hava durumu yenilenemedi.",
     toastAltnUpdated: (icao, nm) => `Yedek meydan ${icao} (${nm} NM) olarak güncellendi`,
     toastAltnFailed: "Yedek meydan güncellenemedi.",
+    toastAiracUpdated: (cycle) => `NavData AIRAC ${cycle} olarak güncellendi`,
+    toastAiracFailed: "AIRAC döngüsü değiştirilemedi.",
     toastSaved: "Uçuş planı kaydedildi",
     toastDeleted: "Kayıtlı plan silindi",
     simDisclaimer: "Yalnızca uçuş simülasyonu içindir.",
@@ -198,6 +206,8 @@ const APP_COPY: Record<
     toastWxFailed: "Wetter konnte nicht aktualisiert werden.",
     toastAltnUpdated: (icao, nm) => `Alternate auf ${icao} (${nm} NM) aktualisiert`,
     toastAltnFailed: "Ausweichflughafen konnte nicht aktualisiert werden.",
+    toastAiracUpdated: (cycle) => `NavData auf AIRAC ${cycle} umgestellt`,
+    toastAiracFailed: "AIRAC-Zyklus konnte nicht geändert werden.",
     toastSaved: "Flugplan gespeichert",
     toastDeleted: "Gespeicherter Plan gelöscht",
     simDisclaimer: "Nur für Flugsimulationen bestimmt.",
@@ -225,6 +235,7 @@ export default function SimDispatchApp() {
   const [generating, setGenerating] = useState(false);
   const [refreshingWeather, setRefreshingWeather] = useState(false);
   const [switchingAlternate, setSwitchingAlternate] = useState(false);
+  const [switchingAirac, setSwitchingAirac] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [pendingDeleteBriefing, setPendingDeleteBriefing] = useState<{
@@ -428,11 +439,13 @@ export default function SimDispatchApp() {
         : null;
 
       const airline = input.airlineId ? getAirlineById(input.airlineId) : undefined;
+      const airacCycle = normalizeAiracCycle(input.airacCycle);
       const dispatchRes = await fetch("/api/sim-dispatch/dispatch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           locale,
+          airacCycle,
           airlineName: airline?.name || "Custom",
           radioCallsign: input.radioCallsign || airline?.radioCallsign || input.callsign || "SIM",
           flightNumber: input.flightNumber || input.callsign || "SIM101",
@@ -471,6 +484,7 @@ export default function SimDispatchApp() {
         arrIcao: arrAirport.icao,
         altnIcao: altnAirport ? altnAirport.icao : "",
         callsign: input.callsign.trim() || "SIM101",
+        airacCycle,
       };
 
       const fuelWeight = calculateFuelAndWeight(
@@ -645,6 +659,79 @@ export default function SimDispatchApp() {
     }
   };
 
+  const handleSwitchAirac = async (rawCycle: string) => {
+    if (!briefing) return;
+    const nextCycle = normalizeAiracCycle(rawCycle);
+    const currentCycle = normalizeAiracCycle(briefing.input.airacCycle || briefing.dispatch.airacCycle);
+    if (nextCycle === currentCycle) return;
+
+    setSwitchingAirac(true);
+    try {
+      const airline = briefing.input.airlineId ? getAirlineById(briefing.input.airlineId) : undefined;
+      const dispatchRes = await fetch("/api/sim-dispatch/dispatch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          locale,
+          airacCycle: nextCycle,
+          airlineName: airline?.name || "Custom",
+          radioCallsign:
+            briefing.input.radioCallsign || airline?.radioCallsign || briefing.input.callsign || "SIM",
+          flightNumber: briefing.input.flightNumber || briefing.input.callsign || "SIM101",
+          callsign: briefing.input.callsign.trim() || "SIM101",
+          simulator: briefing.input.simulator,
+          depAirport: briefing.depAirport,
+          arrAirport: briefing.arrAirport,
+          altnAirport: briefing.altnAirport,
+          aircraft: briefing.aircraft,
+          costIndex: briefing.input.costIndex,
+          paxCount: briefing.input.paxCount,
+          departureTimeUtc: briefing.input.departureTimeUtc,
+          depWeather: briefing.depWeather,
+          arrWeather: briefing.arrWeather,
+          altnWeather: briefing.altnWeather,
+        }),
+      });
+
+      const dispatchData = await dispatchRes.json().catch(() => null);
+      if (!dispatchRes.ok || !dispatchData?.dispatch) {
+        throw new Error(dispatchData?.error || copy.toastAiracFailed);
+      }
+
+      const nextDispatch: DispatchAIResult = dispatchData.dispatch;
+      const nextInput: FlightPlanInput = { ...briefing.input, airacCycle: nextCycle };
+      const nextFuelWeight = calculateFuelAndWeight(
+        nextInput,
+        briefing.aircraft,
+        briefing.depAirport,
+        briefing.arrAirport,
+        briefing.altnAirport,
+        nextDispatch
+      );
+      const nextWaypoints = buildComputedWaypoints(
+        briefing.depAirport,
+        briefing.arrAirport,
+        nextDispatch.waypoints,
+        nextFuelWeight.groundSpeedKts
+      );
+      const updated: FlightBriefing = {
+        ...briefing,
+        input: nextInput,
+        dispatch: nextDispatch,
+        fuelWeight: nextFuelWeight,
+        waypointsComputed: nextWaypoints,
+      };
+      setInput(nextInput);
+      setBriefing(updated);
+      syncSavedIfPresent(updated);
+      showToast(copy.toastAiracUpdated(nextCycle));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : copy.toastAiracFailed);
+    } finally {
+      setSwitchingAirac(false);
+    }
+  };
+
   const handleSaveBriefing = () => {
     if (!briefing) return;
     setSavedBriefings((prev) => {
@@ -664,6 +751,7 @@ export default function SimDispatchApp() {
     setInput({
       ...item.input,
       airlineId: item.input.airlineId || "thy",
+      airacCycle: normalizeAiracCycle(item.input.airacCycle || item.dispatch.airacCycle),
     });
     saveActiveBriefingId(item.id);
     setActiveTab("ofp");
@@ -799,10 +887,12 @@ export default function SimDispatchApp() {
               isSaved={isSaved}
               refreshingWeather={refreshingWeather}
               switchingAlternate={switchingAlternate}
+              switchingAirac={switchingAirac}
               onUnitChange={handleUnitChange}
               onAdjustInput={handleAdjustInput}
               onRefreshWeather={handleRefreshWeather}
               onSwitchAlternate={handleSwitchAlternate}
+              onSwitchAirac={handleSwitchAirac}
               onSaveBriefing={handleSaveBriefing}
               onOpenMap={() => setActiveTab("map")}
             />

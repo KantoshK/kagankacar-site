@@ -154,8 +154,60 @@
   stroke: #243042 !important;
 }
 
+/* Cockpit EFB (Electronic Flight Bag) tablet bezel around OFP */
+.sim-dispatch-scope .efb-tablet-bezel {
+  position: relative;
+  background: linear-gradient(160deg, #20232b 0%, #14161b 55%, #191c22 100%);
+  border: 1px solid #2e3340;
+  box-shadow:
+    0 18px 40px -20px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55);
+}
+
+.dark .sim-dispatch-scope .efb-tablet-bezel {
+  background: linear-gradient(160deg, #1b1e25 0%, #101216 55%, #161920 100%);
+  border-color: #2c303c;
+  box-shadow:
+    0 20px 44px -18px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.7);
+}
+
+.sim-dispatch-scope .efb-tablet-screen {
+  background-color: var(--bg);
+  color: var(--fg);
+  border: 1px solid rgba(0, 0, 0, 0.45);
+}
+
+.sim-dispatch-scope .efb-status-bar {
+  background-color: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.sim-dispatch-scope .efb-airac-select {
+  background-color: var(--bg) !important;
+  color: var(--fg) !important;
+  border-color: var(--line) !important;
+}
+
 @media print {
   .no-print {
     display: none !important;
+  }
+  .sim-dispatch-scope .efb-tablet-bezel {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+  }
+  .sim-dispatch-scope .efb-tablet-screen {
+    border: none !important;
+    border-radius: 0 !important;
+  }
+  .sim-dispatch-scope .efb-screen-body {
+    padding: 0 !important;
   }
 }

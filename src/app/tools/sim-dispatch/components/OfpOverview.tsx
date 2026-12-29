@@ -1,9 +1,24 @@
 "use client";
 
-import { useState } from 'react';
-import { Copy, Check, Printer, BookmarkCheck, Bookmark, Map as MapIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  BatteryFull,
+  Bookmark,
+  BookmarkCheck,
+  Check,
+  Copy,
+  Loader2,
+  Map as MapIcon,
+  Printer,
+  Wifi,
+} from 'lucide-react';
 import { useLanguage } from '@/components/LanguageProvider';
 import type { Locale } from '@/lib/i18n';
+import {
+  AIRAC_PRESET_OPTIONS,
+  getAiracMetadata,
+  normalizeAiracCycle,
+} from '../data/airac';
 import { formatDuration, formatWeight } from '../utils/flightMath';
 import type { FlightBriefing, FlightPlanInput, WeightUnit } from '../types/aviation';
 import { FuelWeightPanel } from './FuelWeightPanel';
@@ -16,10 +31,12 @@ interface OfpOverviewProps {
   isSaved: boolean;
   refreshingWeather: boolean;
   switchingAlternate?: boolean;
+  switchingAirac?: boolean;
   onUnitChange: (unit: WeightUnit) => void;
   onAdjustInput: (patch: Partial<FlightPlanInput>) => void;
   onRefreshWeather: () => void;
   onSwitchAlternate: (icao: string) => void;
+  onSwitchAirac?: (cycle: string) => void;
   onSaveBriefing: () => void;
   onOpenMap: () => void;
 }
@@ -27,6 +44,9 @@ interface OfpOverviewProps {
 const COPY: Record<
   Locale,
   {
+    efbLabel: string;
+    airacAria: string;
+    legacyTag: string;
     alternatePrefix: string;
     viewOnMap: string;
     copyOfp: string;
@@ -72,6 +92,9 @@ const COPY: Record<
   }
 > = {
   en: {
+    efbLabel: 'EFB · OFP',
+    airacAria: 'Switch active AIRAC cycle',
+    legacyTag: 'LEGACY',
     alternatePrefix: 'Alternate',
     viewOnMap: 'View on Map',
     copyOfp: 'Copy OFP',
@@ -116,6 +139,9 @@ const COPY: Record<
     summaryWeight: 'Weight',
   },
   tr: {
+    efbLabel: 'EFB · OFP',
+    airacAria: 'Aktif AIRAC döngüsünü değiştir',
+    legacyTag: 'ESKİ',
     alternatePrefix: 'Yedek',
     viewOnMap: 'Haritada Gör',
     copyOfp: 'OFP Kopyala',
@@ -160,6 +186,9 @@ const COPY: Record<
     summaryWeight: 'Ağırlık',
   },
   de: {
+    efbLabel: 'EFB · OFP',
+    airacAria: 'Aktiven AIRAC-Zyklus wechseln',
+    legacyTag: 'ALT',
     alternatePrefix: 'Ausweich',
     viewOnMap: 'Auf Karte',
     copyOfp: 'OFP kopieren',
@@ -205,6 +234,11 @@ const COPY: Record<
   },
 };
 
+function formatUtcClock(): string {
+  const now = new Date();
+  return `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}Z`;
+}
+
 function buildLocalizedSummaryText(
   briefing: FlightBriefing,
   unit: WeightUnit,
@@ -222,9 +256,12 @@ function buildLocalizedSummaryText(
     arrWeather,
   } = briefing;
 
+  const airacCode = normalizeAiracCycle(dispatch.airacCycle || input.airacCycle);
+  const airacMeta = getAiracMetadata(airacCode);
+
   return [
     `${t.summaryHeader} — ${input.callsign}`,
-    `${input.simulator ? `Sim: ${input.simulator} | ` : ''}STD: ${input.departureTimeUtc}`,
+    `AIRAC: ${airacMeta.code} (${airacMeta.effectiveStart} – ${airacMeta.effectiveEnd}) | ${input.simulator ? `Sim: ${input.simulator} | ` : ''}STD: ${input.departureTimeUtc}`,
     `${t.summaryRoute}: ${depAirport.icao} (${dispatch.recommendedDepRunway}) -> ${arrAirport.icao} (${dispatch.recommendedArrRunway})${altnAirport ? ` | ALTN: ${altnAirport.icao}` : ''}`,
     `${t.summaryAircraft}: ${aircraft.name} (${aircraft.icao}) | CI: ${input.costIndex} | FL${dispatch.cruiseFlightLevel}`,
     `SID: ${dispatch.sid} | STAR: ${dispatch.star} | APPR: ${dispatch.approachType}`,
@@ -243,10 +280,12 @@ export function OfpOverview({
   isSaved,
   refreshingWeather,
   switchingAlternate = false,
+  switchingAirac = false,
   onUnitChange,
   onAdjustInput,
   onRefreshWeather,
   onSwitchAlternate,
+  onSwitchAirac,
   onSaveBriefing,
   onOpenMap,
 }: OfpOverviewProps) {
@@ -255,6 +294,13 @@ export function OfpOverview({
 
   const [copiedRoute, setCopiedRoute] = useState(false);
   const [copiedOfp, setCopiedOfp] = useState(false);
+  const [zuluTime, setZuluTime] = useState<string>(() => formatUtcClock());
+
+  useEffect(() => {
+    setZuluTime(formatUtcClock());
+    const id = setInterval(() => setZuluTime(formatUtcClock()), 30000);
+    return () => clearInterval(id);
+  }, []);
 
   const {
     input,
@@ -272,6 +318,12 @@ export function OfpOverview({
     arrWindComponents,
   } = briefing;
 
+  const activeAirac = normalizeAiracCycle(dispatch.airacCycle || input.airacCycle);
+  const airacMeta = getAiracMetadata(activeAirac);
+  const airacWindow =
+    dispatch.airacEffectiveLabel || `${airacMeta.effectiveStart} – ${airacMeta.effectiveEnd}`;
+  const isPresetAirac = AIRAC_PRESET_OPTIONS.some((opt) => opt.code === activeAirac);
+
   const copyText = async (text: string, which: 'route' | 'ofp') => {
     try {
       await navigator.clipboard.writeText(text);
@@ -287,10 +339,104 @@ export function OfpOverview({
     }
   };
 
-  const fullRouteString = `${depAirport.icao}/${dispatch.recommendedDepRunway} ${dispatch.sid} ${dispatch.routeString} ${dispatch.star} ${arrAirport.icao}/${dispatch.recommendedArrRunway}`;
+  const routeParts = [
+    `${depAirport.icao}/${dispatch.recommendedDepRunway}`,
+    dispatch.routeString.startsWith(dispatch.sid) ? null : dispatch.sid,
+    dispatch.routeString,
+    dispatch.routeString.endsWith(dispatch.star) ? null : dispatch.star,
+    `${arrAirport.icao}/${dispatch.recommendedArrRunway}`,
+  ].filter(Boolean);
+  const fullRouteString = routeParts.join(' ');
 
   return (
-    <div className="space-y-6">
+    <div className="efb-tablet-bezel rounded-[20px] sm:rounded-[30px] p-1.5 sm:p-3.5 md:p-4">
+      {/* Subtle hardware side accents (desktop/tablet only) */}
+      <span
+        aria-hidden="true"
+        className="no-print hidden md:block absolute -right-[3px] top-16 h-10 w-[3px] rounded-r bg-[#3A3F4E]"
+      />
+      <span
+        aria-hidden="true"
+        className="no-print hidden md:block absolute -right-[3px] top-28 h-10 w-[3px] rounded-r bg-[#3A3F4E]"
+      />
+      <span
+        aria-hidden="true"
+        className="no-print hidden md:block absolute left-14 -top-[3px] h-[3px] w-11 rounded-t bg-[#3A3F4E]"
+      />
+
+      {/* Top bezel front camera & sensor strip */}
+      <div
+        aria-hidden="true"
+        className="no-print hidden sm:flex items-center justify-center gap-2 pb-2"
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-[#2E3340]" />
+        <span className="h-2 w-2 rounded-full bg-[#0C0E13] ring-1 ring-white/15" />
+      </div>
+
+      {/* Inner EFB Display Glass */}
+      <div className="efb-tablet-screen rounded-[14px] sm:rounded-[20px] overflow-hidden">
+        {/* EFB System Status Bar */}
+        <div className="efb-status-bar no-print flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 sm:px-4 py-2 text-[11px] font-mono tabular-nums">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-semibold text-[#0F1B2D]">{zuluTime}</span>
+            <span className="text-[#8492A6]" aria-hidden="true">·</span>
+            <span className="font-sans font-medium tracking-wide uppercase text-[10px] text-[#526071]">
+              {t.efbLabel}
+            </span>
+          </div>
+
+          <div className="hidden md:flex items-center gap-1.5 text-[11px] text-[#526071] truncate">
+            <span className="font-semibold text-[#0F1B2D]">
+              {depAirport.icao} → {arrAirport.icao}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{input.callsign}</span>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="inline-flex items-center gap-1">
+              {switchingAirac && (
+                <Loader2 className="w-3 h-3 animate-spin text-[#526071]" aria-hidden="true" />
+              )}
+              {onSwitchAirac ? (
+                <select
+                  aria-label={t.airacAria}
+                  value={activeAirac}
+                  disabled={switchingAirac}
+                  onChange={(e) => onSwitchAirac(e.target.value)}
+                  className="efb-airac-select h-6 rounded border px-1.5 font-mono text-[11px] font-semibold cursor-pointer focus:outline-none disabled:opacity-60"
+                >
+                  {!isPresetAirac && (
+                    <option value={activeAirac}>AIRAC {activeAirac}</option>
+                  )}
+                  {AIRAC_PRESET_OPTIONS.map((opt) => (
+                    <option key={opt.code} value={opt.code}>
+                      AIRAC {opt.code}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="rounded border border-[#DCE3EC] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F1B2D]">
+                  AIRAC {activeAirac}
+                </span>
+              )}
+              {airacMeta.isLegacy && (
+                <span className="hidden sm:inline-block rounded bg-[#FFF7ED] px-1.5 py-0.5 font-sans text-[10px] font-semibold text-[#B45309]">
+                  {t.legacyTag}
+                </span>
+              )}
+            </div>
+
+            <span className="hidden sm:inline-flex items-center gap-1 text-[#526071]" aria-hidden="true">
+              <Wifi className="w-3.5 h-3.5" />
+              <BatteryFull className="w-4 h-4" />
+              <span className="text-[10px]">100%</span>
+            </span>
+          </div>
+        </div>
+
+        {/* EFB Screen Body */}
+        <div className="efb-screen-body p-2.5 sm:p-4 md:p-5 space-y-5">
       {/* Header Summary Bar */}
       <section className="min-w-0 bg-white border border-[#DCE3EC] rounded-xl p-4 sm:p-6 print-flat">
         <div className="flex flex-col gap-4 pb-5 border-b border-[#EDF1F6]">
@@ -306,6 +452,10 @@ export function OfpOverview({
               <span className="text-xs text-[#526071]">
                 {aircraft.name} ({aircraft.icao})
               </span>
+              <span className="text-[#DCE3EC]" aria-hidden="true">·</span>
+              <span className="text-xs font-mono text-[#526071]">
+                AIRAC {activeAirac}
+              </span>
               {input.simulator && (
                 <>
                   <span className="text-[#DCE3EC]" aria-hidden="true">·</span>
@@ -317,6 +467,8 @@ export function OfpOverview({
               {depAirport.name} ({depAirport.city}) — {arrAirport.name} ({arrAirport.city})
               {altnAirport ? ` · ${t.alternatePrefix}: ${altnAirport.icao} (${altnAirport.city})` : ''}
               {' · '}STD {input.departureTimeUtc}
+              {' · '}
+              <span className="font-mono">{airacWindow}</span>
             </p>
           </div>
 
@@ -611,6 +763,16 @@ export function OfpOverview({
           </table>
         </div>
       </section>
+        </div>
+
+        {/* Bottom EFB screen home bar */}
+        <div
+          aria-hidden="true"
+          className="no-print flex items-center justify-center pb-2.5 pt-1"
+        >
+          <span className="h-1 w-24 sm:w-32 rounded-full bg-[#CBD5E1] opacity-60" />
+        </div>
+      </div>
     </div>
   );
 }

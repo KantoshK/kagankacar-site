@@ -224,8 +224,17 @@ export function SavedHistoryView({
                     </td>
                     <td className="py-3 px-4 font-mono text-[#0F1B2D] whitespace-nowrap">
                       {b.aircraft.icao}
-                      {b.input.simulator && (
-                        <div className="font-sans text-[#526071]">{b.input.simulator}</div>
+                      {(b.input.simulator || b.input.airacCycle || b.dispatch.airacCycle) && (
+                        <div className="font-sans text-[#526071]">
+                          {[
+                            b.input.simulator,
+                            (b.input.airacCycle || b.dispatch.airacCycle)
+                              ? `AIRAC ${b.input.airacCycle || b.dispatch.airacCycle}`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </div>
                       )}
                     </td>
                     <td className="py-3 px-4 text-right font-mono tabular-nums text-[#0F1B2D] whitespace-nowrap">

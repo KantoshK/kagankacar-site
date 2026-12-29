@@ -20,6 +20,13 @@ import {
   type AirlineProfile,
 } from '../data/airlines';
 import {
+  AIRAC_PRESET_OPTIONS,
+  DEFAULT_AIRAC_CYCLE,
+  getAiracMetadata,
+  isValidAiracCycle,
+  normalizeAiracCycle,
+} from '../data/airac';
+import {
   findCatalogAirport,
   suggestAlternatesForCoords,
 } from '../data/airports';
@@ -72,6 +79,10 @@ const PLANNER_COPY: Record<
     contingencyLabel: string;
     contingencyOption: (pct: number, isStandard?: boolean) => string;
     stdUtcLabel: string;
+    airacLabel: string;
+    airacCustomOption: string;
+    airacCustomPlaceholder: string;
+    airacInvalidHint: string;
     greatCircleLabel: string;
     estFlightLabel: string;
     minutesUnit: string;
@@ -111,6 +122,10 @@ const PLANNER_COPY: Record<
     contingencyLabel: 'Contingency (%)',
     contingencyOption: (pct, isStandard) => (isStandard ? `${pct}% (Standard)` : `${pct}%`),
     stdUtcLabel: 'Departure (UTC)',
+    airacLabel: 'AIRAC Cycle',
+    airacCustomOption: 'Custom (YYCC)…',
+    airacCustomPlaceholder: 'e.g. 1802',
+    airacInvalidHint: 'Enter 4 digits (YY 10–35, CC 01–13)',
     greatCircleLabel: 'Great circle:',
     estFlightLabel: 'Est. flight:',
     minutesUnit: 'min',
@@ -149,6 +164,10 @@ const PLANNER_COPY: Record<
     contingencyLabel: 'Contingency (%)',
     contingencyOption: (pct, isStandard) => (isStandard ? `%${pct} (Standart)` : `%${pct}`),
     stdUtcLabel: 'Kalkış (UTC)',
+    airacLabel: 'AIRAC Döngüsü',
+    airacCustomOption: 'Özel (YYCC)…',
+    airacCustomPlaceholder: 'ör. 1802',
+    airacInvalidHint: '4 hane girin (YY 10–35, CC 01–13)',
     greatCircleLabel: 'Büyük çember:',
     estFlightLabel: 'Tahmini uçuş:',
     minutesUnit: 'dk',
@@ -187,6 +206,10 @@ const PLANNER_COPY: Record<
     contingencyLabel: 'Contingency (%)',
     contingencyOption: (pct, isStandard) => (isStandard ? `${pct} % (Standard)` : `${pct} %`),
     stdUtcLabel: 'Abflug (UTC)',
+    airacLabel: 'AIRAC-Zyklus',
+    airacCustomOption: 'Eigener (YYCC)…',
+    airacCustomPlaceholder: 'z. B. 1802',
+    airacInvalidHint: '4 Ziffern eingeben (YY 10–35, CC 01–13)',
     greatCircleLabel: 'Großkreis:',
     estFlightLabel: 'Gesch. Flugzeit:',
     minutesUnit: 'Min.',
@@ -717,7 +740,7 @@ export function FlightPlanner({
         </div>
 
         {/* Payload & Performance Inputs (1 col phone, 2 cols tablet, 3 cols desktop) */}
-        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
+        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
           <div className="min-w-0">
             <label htmlFor="pax-count" className="flex items-center text-xs font-medium text-[#526071] mb-1.5">
               <span>{copy.paxLabel}</span>
@@ -817,6 +840,68 @@ export function FlightPlanner({
               onChange={(e) => updateField('departureTimeUtc', e.target.value ? `${e.target.value}Z` : '')}
               className="w-full h-10 px-3 rounded-md border border-[#D8E0EA] bg-white font-mono text-sm tabular-nums text-[#0F1B2D] focus:outline-none focus:border-[#1D4ED8]"
             />
+          </div>
+
+          <div className="min-w-0">
+            <label htmlFor="airac-cycle" className="flex items-center text-xs font-medium text-[#526071] mb-1.5">
+              <span>{copy.airacLabel}</span>
+              <InfoPopover termKey="airac" align="right" />
+            </label>
+            {(() => {
+              const rawAirac = input.airacCycle ?? DEFAULT_AIRAC_CYCLE;
+              const isPreset = AIRAC_PRESET_OPTIONS.some((opt) => opt.code === rawAirac);
+              const valid = isValidAiracCycle(rawAirac);
+              const meta = valid ? getAiracMetadata(rawAirac) : null;
+              return (
+                <div className="space-y-1">
+                  <div className="flex gap-1.5">
+                    <select
+                      id="airac-cycle"
+                      value={isPreset ? rawAirac : '__custom__'}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '__custom__') {
+                          updateField('airacCycle', isPreset ? '' : rawAirac);
+                        } else {
+                          updateField('airacCycle', normalizeAiracCycle(val));
+                        }
+                      }}
+                      className="w-full min-w-0 h-10 px-3 rounded-md border border-[#D8E0EA] bg-white font-mono text-sm tabular-nums text-[#0F1B2D] focus:outline-none focus:border-[#1D4ED8]"
+                    >
+                      {AIRAC_PRESET_OPTIONS.map((opt) => (
+                        <option key={opt.code} value={opt.code} className="text-[#0F1B2D]">
+                          {opt.label[locale]}
+                        </option>
+                      ))}
+                      <option value="__custom__" className="font-sans text-[#0F1B2D]">
+                        {copy.airacCustomOption}
+                      </option>
+                    </select>
+
+                    {!isPreset && (
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        aria-label={copy.airacLabel}
+                        value={rawAirac}
+                        maxLength={4}
+                        placeholder={copy.airacCustomPlaceholder}
+                        onChange={(e) => {
+                          const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+                          updateField('airacCycle', digits);
+                        }}
+                        className="w-24 shrink-0 h-10 px-2.5 rounded-md border border-[#D8E0EA] bg-white font-mono text-sm tabular-nums text-[#0F1B2D] placeholder:font-sans placeholder:text-[#8492A6] focus:outline-none focus:border-[#1D4ED8]"
+                      />
+                    )}
+                  </div>
+                  <p className="text-[11px] font-mono tabular-nums text-[#526071] truncate">
+                    {meta
+                      ? `${meta.effectiveStart} – ${meta.effectiveEnd}`
+                      : copy.airacInvalidHint}
+                  </p>
+                </div>
+              );
+            })()}
           </div>
         </div>
 
