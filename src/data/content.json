@@ -113,6 +113,20 @@
       "kind": "builtin"
     },
     {
+      "slug": "macro-tracker",
+      "title": {
+        "en": "Macro Tracker",
+        "tr": "Macro Tracker",
+        "de": "Macro Tracker"
+      },
+      "description": {
+        "en": "Daily calorie, protein, carbs, fat, water, and weight tracking with a macro calculator.",
+        "tr": "Günlük kalori, protein, karbonhidrat, yağ, su ve kilo takibi ile makro hesaplayıcı.",
+        "de": "Tägliches Kalorien-, Makro-, Wasser- und Gewichtstracking mit Makro-Rechner."
+      },
+      "kind": "builtin"
+    },
+    {
       "slug": "new-tool-4",
       "title": {
         "en": "New tool",
