@@ -7,8 +7,9 @@ import type { LocalizedText } from "@/lib/i18n";
 import { isSafeGitHubCommitUrl } from "@/lib/urlSafety";
 import { useLanguage } from "@/components/LanguageProvider";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import AnalyticsTab from "./AnalyticsTab";
 
-type AdminTab = "projects" | "tools" | "site";
+type AdminTab = "projects" | "tools" | "site" | "analytics";
 const MAX_HISTORY = 50;
 
 function cloneContent(data: SiteContent): SiteContent {
@@ -543,6 +544,7 @@ export default function AdminPanel() {
             ["projects", `${a.tabProjects} (${content.projects.length})`],
             ["tools", `${a.tabTools} (${content.tools.length})`],
             ["site", a.tabSite],
+            ["analytics", a.tabAnalytics],
           ] as [AdminTab, string][]
         ).map(([tabKey, label]) => (
           <button
@@ -1167,6 +1169,9 @@ export default function AdminPanel() {
           </div>
         </div>
       )}
+
+      {/* TAB: ANALYTICS */}
+      {activeTab === "analytics" && <AnalyticsTab />}
 
       <ConfirmDialog
         open={Boolean(confirmState)}

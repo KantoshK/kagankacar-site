@@ -95,6 +95,7 @@ export type SiteMessages = {
     tabProjects: string;
     tabTools: string;
     tabSite: string;
+    tabAnalytics: string;
     saveAll: string;
     saving: string;
     unsavedChanges: string;
@@ -244,6 +245,7 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       tabProjects: "Projects",
       tabTools: "Tools",
       tabSite: "Site & Links",
+      tabAnalytics: "Analytics",
       saveAll: "Save & Publish",
       saving: "Saving...",
       unsavedChanges: "Unsaved changes",
@@ -391,6 +393,7 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       tabProjects: "Projeler",
       tabTools: "Araçlar",
       tabSite: "Site & Bağlantılar",
+      tabAnalytics: "İstatistikler",
       saveAll: "Kaydet ve Yayınla",
       saving: "Kaydediliyor...",
       unsavedChanges: "Kaydedilmemiş değişiklikler var",
@@ -538,6 +541,7 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       tabProjects: "Projekte",
       tabTools: "Werkzeuge",
       tabSite: "Website & Links",
+      tabAnalytics: "Statistiken",
       saveAll: "Speichern & Veröffentlichen",
       saving: "Wird gespeichert...",
       unsavedChanges: "Ungespeicherte Änderungen",
