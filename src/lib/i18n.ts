@@ -92,10 +92,17 @@ export type SiteMessages = {
     loggingIn: string;
     logoutButton: string;
     checkingSession: string;
+    twoFactorTitle: string;
+    twoFactorSubtitle: string;
+    twoFactorCodeLabel: string;
+    twoFactorVerifyButton: string;
+    twoFactorVerifying: string;
+    twoFactorBack: string;
     tabProjects: string;
     tabTools: string;
     tabSite: string;
     tabAnalytics: string;
+    tabSecurity: string;
     saveAll: string;
     saving: string;
     unsavedChanges: string;
@@ -242,10 +249,17 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       loggingIn: "Signing in...",
       logoutButton: "Sign Out",
       checkingSession: "Checking session...",
+      twoFactorTitle: "2-Step Verification",
+      twoFactorSubtitle: "Enter the 6-digit code from Google Authenticator.",
+      twoFactorCodeLabel: "6-digit code",
+      twoFactorVerifyButton: "Verify & Sign In",
+      twoFactorVerifying: "Verifying...",
+      twoFactorBack: "Back to password",
       tabProjects: "Projects",
       tabTools: "Tools",
       tabSite: "Site & Links",
       tabAnalytics: "Analytics",
+      tabSecurity: "Security",
       saveAll: "Save & Publish",
       saving: "Saving...",
       unsavedChanges: "Unsaved changes",
@@ -390,10 +404,17 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       loggingIn: "Giriş yapılıyor...",
       logoutButton: "Çıkış Yap",
       checkingSession: "Oturum kontrol ediliyor...",
+      twoFactorTitle: "2 Aşamalı Doğrulama",
+      twoFactorSubtitle: "Google Authenticator uygulamasındaki 6 haneli kodu gir.",
+      twoFactorCodeLabel: "6 haneli doğrulama kodu",
+      twoFactorVerifyButton: "Doğrula ve Giriş Yap",
+      twoFactorVerifying: "Doğrulanıyor...",
+      twoFactorBack: "Şifre ekranına dön",
       tabProjects: "Projeler",
       tabTools: "Araçlar",
       tabSite: "Site & Bağlantılar",
       tabAnalytics: "İstatistikler",
+      tabSecurity: "Güvenlik",
       saveAll: "Kaydet ve Yayınla",
       saving: "Kaydediliyor...",
       unsavedChanges: "Kaydedilmemiş değişiklikler var",
@@ -538,10 +559,17 @@ export const siteMessages: Record<Locale, SiteMessages> = {
       loggingIn: "Anmeldung läuft...",
       logoutButton: "Abmelden",
       checkingSession: "Sitzung wird geprüft...",
+      twoFactorTitle: "Zweistufige Bestätigung",
+      twoFactorSubtitle: "Gib den 6-stelligen Code aus Google Authenticator ein.",
+      twoFactorCodeLabel: "6-stelliger Code",
+      twoFactorVerifyButton: "Bestätigen & Anmelden",
+      twoFactorVerifying: "Wird geprüft...",
+      twoFactorBack: "Zurück zum Passwort",
       tabProjects: "Projekte",
       tabTools: "Werkzeuge",
       tabSite: "Website & Links",
       tabAnalytics: "Statistiken",
+      tabSecurity: "Sicherheit",
       saveAll: "Speichern & Veröffentlichen",
       saving: "Wird gespeichert...",
       unsavedChanges: "Ungespeicherte Änderungen",

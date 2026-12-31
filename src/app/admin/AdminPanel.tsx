@@ -1,15 +1,16 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
-import { Undo2, Redo2, RotateCcw } from "lucide-react";
+import { Undo2, Redo2, RotateCcw, ShieldCheck } from "lucide-react";
 import type { SiteContent, Project, Tool, Link as SiteLink, ToolKind, LinkIcon } from "@/data/items";
 import type { LocalizedText } from "@/lib/i18n";
 import { isSafeGitHubCommitUrl } from "@/lib/urlSafety";
 import { useLanguage } from "@/components/LanguageProvider";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import AnalyticsTab from "./AnalyticsTab";
+import SecurityTab from "./SecurityTab";
 
-type AdminTab = "projects" | "tools" | "site" | "analytics";
+type AdminTab = "projects" | "tools" | "site" | "analytics" | "security";
 const MAX_HISTORY = 50;
 
 function cloneContent(data: SiteContent): SiteContent {
@@ -71,8 +72,11 @@ export default function AdminPanel() {
   const [configured, setConfigured] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [storage, setStorage] = useState<"github" | "local">("local");
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
 
   const [password, setPassword] = useState("");
+  const [twoFactorStep, setTwoFactorStep] = useState(false);
+  const [totpCode, setTotpCode] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -133,6 +137,7 @@ export default function AdminPanel() {
         setConfigured(Boolean(data.configured));
         if (data.authenticated) {
           setStorage(data.storage === "github" ? "github" : "local");
+          setTwoFactorEnabled(Boolean(data.twoFactorEnabled));
           setAuthenticated(true);
           await loadContent();
         }
@@ -154,17 +159,33 @@ export default function AdminPanel() {
     setLoggingIn(true);
     setAuthError(null);
     try {
+      const payload = twoFactorStep ? { code: totpCode } : { password };
       const res = await fetch("/api/admin/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
+        if (data?.expiredChallenge) {
+          setTwoFactorStep(false);
+          setTotpCode("");
+        }
         setAuthError(data?.error || "Login failed");
         return;
       }
+
+      if (data?.requiresTwoFactor) {
+        setPassword("");
+        setTotpCode("");
+        setTwoFactorStep(true);
+        return;
+      }
+
       setPassword("");
+      setTotpCode("");
+      setTwoFactorEnabled(twoFactorStep);
+      setTwoFactorStep(false);
       setAuthenticated(true);
       await loadContent();
     } catch (err: unknown) {
@@ -172,6 +193,17 @@ export default function AdminPanel() {
     } finally {
       setLoggingIn(false);
     }
+  };
+
+  const handleCancelTwoFactor = () => {
+    setTwoFactorStep(false);
+    setTotpCode("");
+    setAuthError(null);
+    fetch("/api/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cancelChallenge: true }),
+    }).catch(() => {});
   };
 
   const handleLogout = async () => {
@@ -182,6 +214,8 @@ export default function AdminPanel() {
         return;
       }
       setAuthenticated(false);
+      setTwoFactorStep(false);
+      setTotpCode("");
       setContent(null);
       setContentSha(undefined);
       setSavedSnapshot(null);
@@ -335,48 +369,108 @@ export default function AdminPanel() {
   if (!authenticated) {
     return (
       <div className="mx-auto max-w-sm">
-        <h1>{a.loginTitle}</h1>
-        <p className="mt-3 text-sm text-muted">{a.loginSubtitle}</p>
+        {twoFactorStep ? (
+          <>
+            <div className="flex items-center gap-2.5">
+              <ShieldCheck className="h-5 w-5 shrink-0 text-accent" />
+              <h1>{a.twoFactorTitle}</h1>
+            </div>
+            <p className="mt-3 text-sm text-muted">{a.twoFactorSubtitle}</p>
 
-        {!configured && (
-          <div className="mt-6 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-fg">
-            Admin access is not configured on this server yet. Set the required environment
-            variables in your deployment settings.
-          </div>
+            <form onSubmit={handleLogin} className="mt-8 space-y-4">
+              <div>
+                <label htmlFor="admin-totp" className="block text-sm text-muted">
+                  {a.twoFactorCodeLabel}
+                </label>
+                <input
+                  id="admin-totp"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  autoFocus
+                  value={totpCode}
+                  onChange={(e) => {
+                    setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6));
+                    setAuthError(null);
+                  }}
+                  placeholder="000000"
+                  required
+                  disabled={loggingIn}
+                  className="mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2.5 text-center font-mono text-lg tracking-[0.35em] text-fg focus:border-accent focus:outline-none disabled:opacity-50"
+                />
+              </div>
+
+              {authError && (
+                <p className="text-xs text-rose-500" role="alert">
+                  {authError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={loggingIn || totpCode.length !== 6}
+                className="w-full cursor-pointer rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {loggingIn ? a.twoFactorVerifying : a.twoFactorVerifyButton}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCancelTwoFactor}
+                disabled={loggingIn}
+                className="w-full cursor-pointer rounded-lg border border-line px-4 py-2 text-sm text-muted transition-colors hover:border-muted hover:text-fg disabled:opacity-40"
+              >
+                {a.twoFactorBack}
+              </button>
+            </form>
+          </>
+        ) : (
+          <>
+            <h1>{a.loginTitle}</h1>
+            <p className="mt-3 text-sm text-muted">{a.loginSubtitle}</p>
+
+            {!configured && (
+              <div className="mt-6 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-fg">
+                Admin access is not configured on this server yet. Set the required environment
+                variables in your deployment settings.
+              </div>
+            )}
+
+            <form onSubmit={handleLogin} className="mt-8 space-y-4">
+              <div>
+                <label htmlFor="admin-password" className="block text-sm text-muted">
+                  {a.passwordLabel}
+                </label>
+                <input
+                  id="admin-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={a.passwordPlaceholder}
+                  required
+                  disabled={!configured || loggingIn}
+                  className="mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none disabled:opacity-50"
+                />
+              </div>
+
+              {authError && (
+                <p className="text-xs text-rose-500" role="alert">
+                  {authError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={!configured || loggingIn || !password}
+                className="w-full cursor-pointer rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {loggingIn ? a.loggingIn : a.loginButton}
+              </button>
+            </form>
+          </>
         )}
-
-        <form onSubmit={handleLogin} className="mt-8 space-y-4">
-          <div>
-            <label htmlFor="admin-password" className="block text-sm text-muted">
-              {a.passwordLabel}
-            </label>
-            <input
-              id="admin-password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={a.passwordPlaceholder}
-              required
-              disabled={!configured || loggingIn}
-              className="mt-1.5 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none disabled:opacity-50"
-            />
-          </div>
-
-          {authError && (
-            <p className="text-xs text-rose-500" role="alert">
-              {authError}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={!configured || loggingIn || !password}
-            className="w-full cursor-pointer rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {loggingIn ? a.loggingIn : a.loginButton}
-          </button>
-        </form>
       </div>
     );
   }
@@ -545,6 +639,7 @@ export default function AdminPanel() {
             ["tools", `${a.tabTools} (${content.tools.length})`],
             ["site", a.tabSite],
             ["analytics", a.tabAnalytics],
+            ["security", a.tabSecurity],
           ] as [AdminTab, string][]
         ).map(([tabKey, label]) => (
           <button
@@ -1172,6 +1267,9 @@ export default function AdminPanel() {
 
       {/* TAB: ANALYTICS */}
       {activeTab === "analytics" && <AnalyticsTab />}
+
+      {/* TAB: SECURITY */}
+      {activeTab === "security" && <SecurityTab twoFactorEnabled={twoFactorEnabled} />}
 
       <ConfirmDialog
         open={Boolean(confirmState)}
