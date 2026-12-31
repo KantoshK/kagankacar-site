@@ -1,6 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { consumeAdminTotpStep, decodeBase32, verifyTotpCode } from "@/lib/totp";
 
 export function getAdminCookieName(): string {
   return process.env.NODE_ENV === "production"
@@ -8,9 +9,24 @@ export function getAdminCookieName(): string {
     : "kagan_admin_session";
 }
 
+export function getTwoFactorChallengeCookieName(): string {
+  return process.env.NODE_ENV === "production"
+    ? "__Host-kagan_admin_2fa"
+    : "kagan_admin_2fa";
+}
+
+export function getTwoFactorSetupCookieName(): string {
+  return process.env.NODE_ENV === "production"
+    ? "__Host-kagan_admin_2fa_setup"
+    : "kagan_admin_2fa_setup";
+}
+
 export const ADMIN_COOKIE_NAME = getAdminCookieName();
 const SESSION_TTL_SECONDS = 60 * 60 * 24; // 24 hours
+const CHALLENGE_TTL_SECONDS = 60 * 5; // 5 minutes
+const SETUP_TTL_SECONDS = 60 * 10; // 10 minutes
 const TOKEN_VERSION = "v2";
+const CHALLENGE_VERSION = "2fa1";
 
 // Bounded in-memory rate limiter for login attempts (per-IP + global cap)
 const MAX_TRACKED_KEYS = 1000;
@@ -246,6 +262,145 @@ export function getSessionCookieOptions() {
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
   };
+}
+
+export type TotpConfigStatus = "enabled" | "disabled" | "invalid";
+
+export function getTotpConfigStatus(): TotpConfigStatus {
+  const raw = process.env.ADMIN_TOTP_SECRET?.trim() || "";
+  if (!raw) return "disabled";
+  return decodeBase32(raw) ? "enabled" : "invalid";
+}
+
+export function isTotpConfigured(): boolean {
+  return getTotpConfigStatus() === "enabled";
+}
+
+export function verifyAdminTotpCode(code: string): boolean {
+  const secret = process.env.ADMIN_TOTP_SECRET?.trim() || "";
+  if (!secret || !code || code.length > 16) return false;
+  const result = verifyTotpCode(secret, code, { window: 1 });
+  if (!result.valid || result.step === undefined) return false;
+  return consumeAdminTotpStep(result.step);
+}
+
+function getChallengeSigningKey(): Buffer {
+  return crypto
+    .createHmac("sha256", getSigningKey())
+    .update("kagan-admin-2fa-challenge-v1")
+    .digest();
+}
+
+function getSetupEncryptionKey(): Buffer {
+  return crypto
+    .createHmac("sha256", getSigningKey())
+    .update("kagan-admin-2fa-setup-aes256gcm-v1")
+    .digest();
+}
+
+export function createTwoFactorChallengeToken(): string {
+  const iat = Math.floor(Date.now() / 1000);
+  const exp = iat + CHALLENGE_TTL_SECONDS;
+  const nonce = crypto.randomBytes(16).toString("hex");
+  const payload = `${CHALLENGE_VERSION}.${iat}.${exp}.${nonce}`;
+  const sig = crypto
+    .createHmac("sha256", getChallengeSigningKey())
+    .update(payload)
+    .digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+export function verifyTwoFactorChallengeToken(token: string | undefined): boolean {
+  if (!token || !isAdminConfigured()) return false;
+  const parts = token.split(".");
+  if (parts.length !== 5) return false;
+
+  const [ver, iatStr, expStr, nonce, sig] = parts;
+  if (ver !== CHALLENGE_VERSION) return false;
+  if (!/^\d+$/.test(iatStr) || !/^\d+$/.test(expStr) || !/^[a-f0-9]{32}$/.test(nonce) || !sig) {
+    return false;
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const iat = Number(iatStr);
+  const exp = Number(expStr);
+  if (
+    !Number.isSafeInteger(iat) ||
+    !Number.isSafeInteger(exp) ||
+    exp < now ||
+    iat > now + 60 ||
+    exp > iat + CHALLENGE_TTL_SECONDS + 60
+  ) {
+    return false;
+  }
+
+  const payload = `${ver}.${iatStr}.${expStr}.${nonce}`;
+  const expectedSig = crypto
+    .createHmac("sha256", getChallengeSigningKey())
+    .update(payload)
+    .digest("base64url");
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length) return false;
+  return crypto.timingSafeEqual(sigBuf, expBuf);
+}
+
+export function getTwoFactorChallengeCookieOptions() {
+  return {
+    name: getTwoFactorChallengeCookieName(),
+    httpOnly: true,
+    sameSite: "strict" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: CHALLENGE_TTL_SECONDS,
+  };
+}
+
+export function getTwoFactorSetupCookieOptions() {
+  return {
+    name: getTwoFactorSetupCookieName(),
+    httpOnly: true,
+    sameSite: "strict" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SETUP_TTL_SECONDS,
+  };
+}
+
+export function encryptPendingTotpSecret(secretBase32: string): string {
+  const key = getSetupEncryptionKey();
+  const iv = crypto.randomBytes(12);
+  const exp = Math.floor(Date.now() / 1000) + SETUP_TTL_SECONDS;
+  const plaintext = JSON.stringify({ secret: secretBase32, exp });
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+  const encrypted = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${iv.toString("base64url")}.${tag.toString("base64url")}.${encrypted.toString("base64url")}`;
+}
+
+export function decryptPendingTotpSecret(token: string | undefined): string | null {
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const iv = Buffer.from(parts[0], "base64url");
+    const tag = Buffer.from(parts[1], "base64url");
+    const ciphertext = Buffer.from(parts[2], "base64url");
+    if (iv.length !== 12 || tag.length !== 16 || ciphertext.length === 0) return null;
+
+    const decipher = crypto.createDecipheriv("aes-256-gcm", getSetupEncryptionKey(), iv);
+    decipher.setAuthTag(tag);
+    const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString(
+      "utf8"
+    );
+    const parsed = JSON.parse(decrypted) as { secret?: unknown; exp?: unknown };
+    if (typeof parsed.secret !== "string" || typeof parsed.exp !== "number") return null;
+    if (parsed.exp < Math.floor(Date.now() / 1000)) return null;
+    if (!decodeBase32(parsed.secret)) return null;
+    return parsed.secret;
+  } catch {
+    return null;
+  }
 }
 
 export function isJsonContentType(req: Request): boolean {
