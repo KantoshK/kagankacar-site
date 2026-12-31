@@ -1,0 +1,52 @@
+/* Unified Minimalist Scope for Macro Tracker (Light & Dark harmonized) */
+
+.macro-tracker-scope {
+  font-family: inherit;
+  color: var(--fg);
+}
+
+.macro-tracker-scope .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.macro-tracker-scope .mt-surface-subtle {
+  background-color: color-mix(in srgb, var(--fg) 3.5%, var(--bg));
+}
+
+.macro-tracker-scope .mt-surface-hover:hover {
+  background-color: color-mix(in srgb, var(--fg) 6%, var(--bg));
+}
+
+.macro-tracker-scope .mt-track {
+  background-color: color-mix(in srgb, var(--fg) 8%, var(--bg));
+}
+
+.macro-tracker-scope .mt-ring-track {
+  stroke: color-mix(in srgb, var(--fg) 9%, var(--bg));
+}
+
+.macro-tracker-scope .mt-chart-guide {
+  stroke: var(--line);
+}
+
+.macro-tracker-scope .mt-chart-line {
+  stroke: var(--fg);
+}
+
+.macro-tracker-scope .mt-chart-dot-fill {
+  fill: var(--bg);
+}
+
+.macro-tracker-scope .mt-chart-dot-active {
+  fill: var(--fg);
+}
+
+.macro-tracker-scope input,
+.macro-tracker-scope select {
+  background-color: var(--bg);
+  color: var(--fg);
+}
+
+.macro-tracker-scope input::placeholder {
+  color: var(--muted);
+}
